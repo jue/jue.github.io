@@ -4,7 +4,7 @@ import { formatDate, getAllPosts } from '../lib/posts';
 export const GET: APIRoute = async () => {
   const posts = await getAllPosts();
   const payload = posts.map((post) => ({
-    url: `/posts/${post.data.issueNumber}/`,
+    url: `/posts/${post.data.slug}/`,
     title: post.data.title,
     category: post.data.category,
     date: formatDate(post.data.date),

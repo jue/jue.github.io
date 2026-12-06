@@ -1,5 +1,6 @@
 ---
 issueNumber: 3
+slug: "proxmox-ve-guest-os-auto-reboot"
 title: "Proxmox VE下实现虚拟机（Guest OS）宕机后自动重启的问题"
 date: "2025-08-22T08:12:11Z"
 updated: "2025-09-02T10:37:13Z"

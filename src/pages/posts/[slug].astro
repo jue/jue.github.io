@@ -8,7 +8,7 @@ import { formatDate, getAllPosts, getCommentsForIssue } from '../../lib/posts';
 export async function getStaticPaths() {
   const posts = await getAllPosts();
   return posts.map((post, index) => ({
-    params: { slug: String(post.data.issueNumber) },
+    params: { slug: post.data.slug },
     props: {
       post,
       prevPost: posts[index + 1] || null,
@@ -72,7 +72,7 @@ const renderedComments = await Promise.all(
           <nav class="post-nav" aria-label="相邻文章">
             <div>
               {prevPost && (
-                <a href={`/posts/${prevPost.data.issueNumber}/`} class="post-nav-link prev">
+                <a href={`/posts/${prevPost.data.slug}/`} class="post-nav-link prev">
                   <span class="post-nav-dir">← 上一篇</span>
                   <span class="post-nav-title">{prevPost.data.title}</span>
                 </a>
@@ -80,7 +80,7 @@ const renderedComments = await Promise.all(
             </div>
             <div>
               {nextPost && (
-                <a href={`/posts/${nextPost.data.issueNumber}/`} class="post-nav-link next">
+                <a href={`/posts/${nextPost.data.slug}/`} class="post-nav-link next">
                   <span class="post-nav-dir">下一篇 →</span>
                   <span class="post-nav-title">{nextPost.data.title}</span>
                 </a>

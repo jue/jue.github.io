@@ -1,5 +1,6 @@
 ---
 issueNumber: 10
+slug: "tailwindcss-min-h-0-layout-guide"
 title: "TailwindCSS 布局利器：彻底理解 `min-h-0` 的作用与用法"
 date: "2025-09-18T05:24:59Z"
 updated: "2025-11-01T10:09:58Z"

@@ -1,5 +1,6 @@
 ---
 issueNumber: 6
+slug: "nuxt-content-query-navigation-search"
 title: "释放 Nuxt Content 的全部潜力：深入了解查询、导航与搜索"
 date: "2025-09-02T10:36:37Z"
 updated: "2025-09-02T10:36:37Z"

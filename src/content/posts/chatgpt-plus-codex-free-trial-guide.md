@@ -1,5 +1,6 @@
 ---
 issueNumber: 8
+slug: "chatgpt-plus-codex-free-trial-guide"
 title: "保姆级开通教程：白嫖一个月价值$20的ChatGPT Plus，解锁 Codex 编程神器"
 date: "2025-09-16T16:12:21Z"
 updated: "2026-07-12T18:01:15Z"

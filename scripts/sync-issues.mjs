@@ -10,6 +10,7 @@ const SITE_URL = process.env.SITE_URL || 'https://blog.nipao.com';
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const POSTS_DIR = path.join(ROOT_DIR, 'src/content/posts');
 const COMMENTS_FILE = path.join(ROOT_DIR, 'src/data/comments.json');
+const SLUG_MAP_FILE = path.join(ROOT_DIR, 'src/data/slug-map.json');
 const README_FILE = path.join(ROOT_DIR, 'README.md');
 
 function getHeaders() {
@@ -33,6 +34,15 @@ async function fetchJson(url) {
   return res.json();
 }
 
+async function loadSlugMap() {
+  try {
+    const raw = await fs.readFile(SLUG_MAP_FILE, 'utf8');
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
 async function fetchAllOpenIssues() {
   const all = [];
   let page = 1;
@@ -52,12 +62,60 @@ async function fetchAllOpenIssues() {
   return all;
 }
 
-function slugifyCategory(name) {
-  return name
+function sanitizeSlug(raw) {
+  return String(raw || '')
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'uncategorized';
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function extractInlineSlugDirective(body) {
+  let cleaned = body;
+  let explicitSlug = '';
+
+  // Support <!-- slug: my-post-slug --> anywhere at top of issue body
+  const commentMatch = cleaned.match(/^\s*<!--\s*slug\s*:\s*([a-zA-Z0-9_-]+)\s*-->\s*\n?/);
+  if (commentMatch) {
+    explicitSlug = sanitizeSlug(commentMatch[1]);
+    cleaned = cleaned.slice(commentMatch[0].length);
+  }
+
+  // Also support optional YAML frontmatter block with slug:
+  const fmMatch = cleaned.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+  if (fmMatch) {
+    const slugLine = fmMatch[1].match(/^\s*slug\s*:\s*['"]?([a-zA-Z0-9_-]+)['"]?\s*$/m);
+    if (slugLine) {
+      explicitSlug = sanitizeSlug(slugLine[1]);
+      cleaned = cleaned.slice(fmMatch[0].length);
+    }
+  }
+
+  return { explicitSlug, body: cleaned.trim() };
+}
+
+function deriveSlugFromTitle(title, issueNumber) {
+  const asciiWords = (title || '')
+    .toLowerCase()
+    .replace(/[`'".,!?()[\]{}:：，。！？、（）【】《》“”‘’]/g, ' ')
+    .match(/[a-z0-9]+/g);
+
+  if (asciiWords && asciiWords.length >= 2) {
+    const candidate = sanitizeSlug(asciiWords.slice(0, 8).join('-'));
+    if (candidate.length >= 4) return candidate;
+  }
+  return `post-${issueNumber}`;
+}
+
+function slugifyCategory(name) {
+  return (
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'uncategorized'
+  );
 }
 
 function extractLabels(labels) {
@@ -132,6 +190,7 @@ function buildFrontmatter(meta) {
   const lines = [
     '---',
     `issueNumber: ${meta.issueNumber}`,
+    `slug: ${JSON.stringify(meta.slug)}`,
     `title: ${JSON.stringify(meta.title)}`,
     `date: ${JSON.stringify(meta.date)}`,
     `updated: ${JSON.stringify(meta.updated)}`,
@@ -161,7 +220,7 @@ function generateReadme(posts) {
   const lines = [
     '# NIPAO 博客',
     '',
-    `Jue 的技术笔记、工具分享与折腾记录。由 GitHub Issues 驱动，静态构建部署于腾讯云 EdgeOne Pages。`,
+    'Jue 的技术笔记、工具分享与折腾记录。由 GitHub Issues 驱动，静态构建部署于腾讯云 EdgeOne Pages。',
     '',
     `- 在线访问：${SITE_URL}`,
     `- 写作入口：[GitHub Issues](https://github.com/${OWNER}/${REPO_NAME}/issues)`,
@@ -176,7 +235,7 @@ function generateReadme(posts) {
     for (const item of items) {
       const day = item.date.slice(0, 10);
       lines.push(
-        `- \`${day}\` [${item.title}](${SITE_URL}/posts/${item.issueNumber}/) · ${item.category} ([Issue #${item.issueNumber}](${item.issueUrl}))`
+        `- \`${day}\` [${item.title}](${SITE_URL}/posts/${item.slug}/) · ${item.category} ([Issue #${item.issueNumber}](${item.issueUrl}))`
       );
     }
     lines.push('');
@@ -187,21 +246,34 @@ function generateReadme(posts) {
 
 async function main() {
   console.log(`Syncing issues from ${OWNER}/${REPO_NAME} (author: ${AUTHOR})...`);
-  const issues = await fetchAllOpenIssues();
+  const [issues, slugMap] = await Promise.all([fetchAllOpenIssues(), loadSlugMap()]);
   console.log(`Found ${issues.length} published open issues.`);
 
   await fs.mkdir(POSTS_DIR, { recursive: true });
   await fs.mkdir(path.dirname(COMMENTS_FILE), { recursive: true });
 
   const syncedFiles = new Set();
+  const usedSlugs = new Set();
   const commentsByIssue = {};
   const syncedMeta = [];
+  const nextSlugMap = { ...slugMap };
 
   for (const issue of issues) {
-    const body = normalizeBody(issue.body);
+    const rawBody = normalizeBody(issue.body);
+    const { explicitSlug, body } = extractInlineSlugDirective(rawBody);
+    const key = String(issue.number);
+
+    let slug = explicitSlug || sanitizeSlug(nextSlugMap[key]) || deriveSlugFromTitle(issue.title, issue.number);
+    if (usedSlugs.has(slug)) {
+      slug = `${slug}-${issue.number}`;
+    }
+    usedSlugs.add(slug);
+    nextSlugMap[key] = slug;
+
     const { category, categorySlug, tags } = extractLabels(issue.labels);
     const meta = {
       issueNumber: issue.number,
+      slug,
       title: issue.title.trim(),
       date: issue.created_at,
       updated: issue.updated_at,
@@ -217,7 +289,7 @@ async function main() {
       authorAvatar: issue.user?.avatar_url || '',
     };
 
-    const fileName = `${issue.number}.md`;
+    const fileName = `${slug}.md`;
     syncedFiles.add(fileName);
     const content = `${buildFrontmatter(meta)}\n\n${body}\n`;
     await fs.writeFile(path.join(POSTS_DIR, fileName), content, 'utf8');
@@ -227,7 +299,7 @@ async function main() {
       const rawComments = await fetchJson(
         `https://api.github.com/repos/${OWNER}/${REPO_NAME}/issues/${issue.number}/comments?per_page=100`
       );
-      commentsByIssue[String(issue.number)] = rawComments.map((c) => ({
+      commentsByIssue[key] = rawComments.map((c) => ({
         id: c.id,
         author: c.user?.login || 'anonymous',
         authorUrl: c.user?.html_url || '',
@@ -240,15 +312,21 @@ async function main() {
     }
   }
 
-  // Remove stale markdown files whose issues were closed or deleted
+  // Remove stale markdown files (closed issues or old numeric filenames)
   const existing = await fs.readdir(POSTS_DIR);
   for (const file of existing) {
     if (file.endsWith('.md') && !syncedFiles.has(file)) {
       await fs.unlink(path.join(POSTS_DIR, file));
-      console.log(`Removed closed/stale post: ${file}`);
+      console.log(`Removed stale post file: ${file}`);
     }
   }
 
+  // Sort slug map numerically by issue number for clean diffs
+  const sortedSlugMap = Object.fromEntries(
+    Object.entries(nextSlugMap).sort((a, b) => Number(a[0]) - Number(b[0]))
+  );
+
+  await fs.writeFile(SLUG_MAP_FILE, `${JSON.stringify(sortedSlugMap, null, 2)}\n`, 'utf8');
   await fs.writeFile(COMMENTS_FILE, `${JSON.stringify(commentsByIssue, null, 2)}\n`, 'utf8');
   await fs.writeFile(README_FILE, generateReadme(syncedMeta), 'utf8');
 

@@ -42,7 +42,7 @@ const [leadPost, ...restPosts] = posts;
       >
         <div>
           <h2 class="lead-post-title">
-            <a href={`/posts/${leadPost.data.issueNumber}/`}>{leadPost.data.title}</a>
+            <a href={`/posts/${leadPost.data.slug}/`}>{leadPost.data.title}</a>
           </h2>
           {leadPost.data.excerpt && <p class="lead-post-excerpt">{leadPost.data.excerpt}</p>}
           <div class="post-meta">
@@ -56,7 +56,7 @@ const [leadPost, ...restPosts] = posts;
           </div>
         </div>
         {leadPost.data.cover && (
-          <a href={`/posts/${leadPost.data.issueNumber}/`} class="lead-cover-link" tabindex="-1">
+          <a href={`/posts/${leadPost.data.slug}/`} class="lead-cover-link" tabindex="-1">
             <img
               src={leadPost.data.cover}
               alt={leadPost.data.title}
@@ -75,7 +75,7 @@ const [leadPost, ...restPosts] = posts;
           <article class={`post-item-inner ${post.data.cover ? '' : 'no-thumb'}`}>
             <div>
               <h2 class="post-item-title">
-                <a href={`/posts/${post.data.issueNumber}/`}>{post.data.title}</a>
+                <a href={`/posts/${post.data.slug}/`}>{post.data.title}</a>
               </h2>
               {post.data.excerpt && <p class="post-item-excerpt">{post.data.excerpt}</p>}
               <div class="post-meta">
@@ -89,7 +89,7 @@ const [leadPost, ...restPosts] = posts;
               </div>
             </div>
             {post.data.cover && (
-              <a href={`/posts/${post.data.issueNumber}/`} class="post-thumb-link" tabindex="-1">
+              <a href={`/posts/${post.data.slug}/`} class="post-thumb-link" tabindex="-1">
                 <img
                   src={post.data.cover}
                   alt={post.data.title}

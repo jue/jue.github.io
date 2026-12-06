@@ -1,5 +1,6 @@
 ---
 issueNumber: 1
+slug: "reset-supabase-tables-functions-triggers"
 title: "如何重置supabase里所有表、函数和触发器"
 date: "2025-05-05T05:50:46Z"
 updated: "2026-01-13T08:20:45Z"

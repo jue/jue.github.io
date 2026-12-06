@@ -1,5 +1,6 @@
 ---
 issueNumber: 5
+slug: "cdn-https-access-for-home-services"
 title: "进阶篇-巧用CDN：为家庭服务套上“马甲”，实现完美HTTPS访问"
 date: "2025-08-25T15:24:27Z"
 updated: "2025-09-01T15:42:58Z"

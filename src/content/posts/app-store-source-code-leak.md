@@ -1,5 +1,6 @@
 ---
 issueNumber: 12
+slug: "app-store-source-code-leak"
 title: "苹果也翻车？App Store源码大泄漏，一场让程序员狂欢的“乌龙事件”"
 date: "2025-11-07T09:18:12Z"
 updated: "2025-11-07T09:18:12Z"

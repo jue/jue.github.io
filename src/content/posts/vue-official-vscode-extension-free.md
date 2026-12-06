@@ -1,5 +1,6 @@
 ---
 issueNumber: 7
+slug: "vue-official-vscode-extension-free"
 title: "效率翻倍！Vue 官方 VS Code 插件核心功能全部免费开放"
 date: "2025-09-15T07:25:38Z"
 updated: "2025-09-15T07:25:38Z"

@@ -1,5 +1,6 @@
 ---
 issueNumber: 2
+slug: "autodesk-viewer3d-documentation-guide"
 title: "理解Autodesk Viewer3D文档的使用方法"
 date: "2025-07-01T08:51:29Z"
 updated: "2025-09-02T10:37:12Z"

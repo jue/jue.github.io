@@ -1,5 +1,6 @@
 ---
 issueNumber: 4
+slug: "1panel-home-network-https-services"
 title: "实战教程-突破端口封锁：如何使用1Panel在家庭网络中发布多个HTTPS服务"
 date: "2025-08-25T15:18:04Z"
 updated: "2025-09-01T15:43:19Z"

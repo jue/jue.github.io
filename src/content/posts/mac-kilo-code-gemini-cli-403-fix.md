@@ -1,5 +1,6 @@
 ---
 issueNumber: 11
+slug: "mac-kilo-code-gemini-cli-403-fix"
 title: "Mac 下 Kilo Code 集成 Gemini CLI 报错 403 终极修复指南"
 date: "2025-10-16T15:56:07Z"
 updated: "2025-11-01T10:06:32Z"

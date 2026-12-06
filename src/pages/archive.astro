@@ -31,7 +31,7 @@ const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
               <time class="archive-date" datetime={post.data.date.toISOString()}>
                 {formatShortDate(post.data.date)}
               </time>
-              <a href={`/posts/${post.data.issueNumber}/`} class="archive-title">
+              <a href={`/posts/${post.data.slug}/`} class="archive-title">
                 {post.data.title}
               </a>
               <a href={`/category/${post.data.categorySlug}/`} class="archive-cat">
