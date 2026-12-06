@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getAllPosts, getCategories } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const categories = getCategories(posts);
+  return categories.map((cat) => ({
+    params: { slug: cat.slug },
+    props: {
+      category: cat,
+      categories,
+      totalCount: posts.length,
+      posts: posts.filter((p) => p.data.categorySlug === cat.slug),
+    },
+  }));
+}
+
+const { category, categories, totalCount, posts } = Astro.props;
+---
+
+<BaseLayout title={category.name} description={`分类「${category.name}」下的全部文章`}>
+  <div class="wrap">
+    <section class="masthead">
+      <h1>{category.name}</h1>
+      <p class="masthead-desc tabular">共 {posts.length} 篇文章</p>
+    </section>
+
+    <nav class="category-tabs" aria-label="文章分类">
+      <a href="/" class="category-tab">
+        <span>全部</span>
+        <span class="tab-count">{totalCount}</span>
+      </a>
+      {categories.map((cat) => (
+        <a
+          href={`/category/${cat.slug}/`}
+          class="category-tab"
+          aria-current={cat.slug === category.slug ? 'page' : undefined}
+        >
+          <span>{cat.name}</span>
+          <span class="tab-count">{cat.count}</span>
+        </a>
+      ))}
+    </nav>
+
+    <ol class="post-list">
+      {posts.map((post) => (
+        <li class="post-item">
+          <article class={`post-item-inner ${post.data.cover ? '' : 'no-thumb'}`}>
+            <div>
+              <h2 class="post-item-title">
+                <a href={`/posts/${post.data.issueNumber}/`}>{post.data.title}</a>
+              </h2>
+              {post.data.excerpt && <p class="post-item-excerpt">{post.data.excerpt}</p>}
+              <div class="post-meta">
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>{post.data.readingMinutes} 分钟阅读</span>
+              </div>
+            </div>
+            {post.data.cover && (
+              <a href={`/posts/${post.data.issueNumber}/`} class="post-thumb-link" tabindex="-1">
+                <img
+                  src={post.data.cover}
+                  alt={post.data.title}
+                  class="post-thumb"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+            )}
+          </article>
+        </li>
+      ))}
+    </ol>
+  </div>
+</BaseLayout>

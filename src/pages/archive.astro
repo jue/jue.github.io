@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatShortDate, getAllPosts, type BlogPost } from '../lib/posts';
+
+const posts = await getAllPosts();
+const grouped = new Map<number, BlogPost[]>();
+for (const post of posts) {
+  const year = post.data.date.getFullYear();
+  if (!grouped.has(year)) grouped.set(year, []);
+  grouped.get(year)!.push(post);
+}
+const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout title="归档" description={`共收录 ${posts.length} 篇文章，按年份归档`}>
+  <div class="wrap">
+    <section class="masthead">
+      <h1>归档</h1>
+      <p class="masthead-desc tabular">共收录 {posts.length} 篇文章，按发布时间倒序排列。</p>
+    </section>
+
+    {years.map(([year, yearPosts]) => (
+      <section class="archive-year" aria-labelledby={`year-${year}`}>
+        <h2 class="archive-year-heading" id={`year-${year}`}>
+          <span>{year}</span>
+          <span class="archive-year-count tabular">{yearPosts.length} 篇</span>
+        </h2>
+        <ol class="archive-list">
+          {yearPosts.map((post) => (
+            <li class="archive-row">
+              <time class="archive-date" datetime={post.data.date.toISOString()}>
+                {formatShortDate(post.data.date)}
+              </time>
+              <a href={`/posts/${post.data.issueNumber}/`} class="archive-title">
+                {post.data.title}
+              </a>
+              <a href={`/category/${post.data.categorySlug}/`} class="archive-cat">
+                {post.data.category}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

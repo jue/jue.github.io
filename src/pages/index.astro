@@ -1,0 +1,130 @@
+---
+import { SITE } from '../config';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate, getAllPosts, getCategories } from '../lib/posts';
+
+const posts = await getAllPosts();
+const categories = getCategories(posts);
+const [leadPost, ...restPosts] = posts;
+---
+
+<BaseLayout>
+  <div class="wrap">
+    <section class="masthead">
+      <h1>{SITE.fullTitle}</h1>
+      <p class="masthead-desc">{SITE.description}</p>
+    </section>
+
+    <div class="category-tabs" role="tablist" aria-label="文章分类筛选">
+      <button type="button" class="category-tab" role="tab" aria-selected="true" data-filter="all">
+        <span>全部</span>
+        <span class="tab-count">{posts.length}</span>
+      </button>
+      {categories.map((cat) => (
+        <button
+          type="button"
+          class="category-tab"
+          role="tab"
+          aria-selected="false"
+          data-filter={cat.slug}
+        >
+          <span>{cat.name}</span>
+          <span class="tab-count">{cat.count}</span>
+        </button>
+      ))}
+    </div>
+
+    {leadPost && (
+      <article
+        class={`lead-post ${leadPost.data.cover ? '' : 'no-cover'}`}
+        data-category={leadPost.data.categorySlug}
+        id="lead-post"
+      >
+        <div>
+          <h2 class="lead-post-title">
+            <a href={`/posts/${leadPost.data.issueNumber}/`}>{leadPost.data.title}</a>
+          </h2>
+          {leadPost.data.excerpt && <p class="lead-post-excerpt">{leadPost.data.excerpt}</p>}
+          <div class="post-meta">
+            <time datetime={leadPost.data.date.toISOString()}>{formatDate(leadPost.data.date)}</time>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <a href={`/category/${leadPost.data.categorySlug}/`} class="meta-cat">
+              {leadPost.data.category}
+            </a>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>{leadPost.data.readingMinutes} 分钟阅读</span>
+          </div>
+        </div>
+        {leadPost.data.cover && (
+          <a href={`/posts/${leadPost.data.issueNumber}/`} class="lead-cover-link" tabindex="-1">
+            <img
+              src={leadPost.data.cover}
+              alt={leadPost.data.title}
+              class="lead-cover"
+              loading="eager"
+              decoding="async"
+            />
+          </a>
+        )}
+      </article>
+    )}
+
+    <ol class="post-list" id="post-list">
+      {restPosts.map((post) => (
+        <li class="post-item" data-category={post.data.categorySlug}>
+          <article class={`post-item-inner ${post.data.cover ? '' : 'no-thumb'}`}>
+            <div>
+              <h2 class="post-item-title">
+                <a href={`/posts/${post.data.issueNumber}/`}>{post.data.title}</a>
+              </h2>
+              {post.data.excerpt && <p class="post-item-excerpt">{post.data.excerpt}</p>}
+              <div class="post-meta">
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <a href={`/category/${post.data.categorySlug}/`} class="meta-cat">
+                  {post.data.category}
+                </a>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>{post.data.readingMinutes} 分钟阅读</span>
+              </div>
+            </div>
+            {post.data.cover && (
+              <a href={`/posts/${post.data.issueNumber}/`} class="post-thumb-link" tabindex="-1">
+                <img
+                  src={post.data.cover}
+                  alt={post.data.title}
+                  class="post-thumb"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+            )}
+          </article>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const tabs = document.querySelectorAll('.category-tab[data-filter]');
+      const lead = document.getElementById('lead-post');
+      const items = document.querySelectorAll('#post-list .post-item');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const filter = tab.getAttribute('data-filter');
+          tabs.forEach((t) => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
+          if (lead) {
+            const matchLead = filter === 'all' || lead.getAttribute('data-category') === filter;
+            lead.hidden = !matchLead;
+          }
+          items.forEach((item) => {
+            const match = filter === 'all' || item.getAttribute('data-category') === filter;
+            item.hidden = !match;
+          });
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

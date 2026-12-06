@@ -1,0 +1,301 @@
+---
+import { SITE } from '../config';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  wide?: boolean;
+  showProgress?: boolean;
+  article?: {
+    publishedTime: string;
+    modifiedTime: string;
+    category: string;
+  };
+}
+
+const {
+  title,
+  description = SITE.description,
+  image,
+  wide = false,
+  showProgress = false,
+  article,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${SITE.title}` : SITE.fullTitle;
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
+const ogImage = image || `${SITE.url}/logo.svg`;
+const pathname = Astro.url.pathname;
+const isHome = pathname === '/' || pathname === '';
+const isArchive = pathname.startsWith('/archive');
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <meta name="msvalidate.01" content={SITE.verification.bing} />
+    <meta name="baidu-site-verification" content={SITE.verification.baidu} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.fullTitle} href="/rss.xml" />
+
+    <meta property="og:site_name" content={SITE.fullTitle} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    {article && (
+      <>
+        <meta property="article:published_time" content={article.publishedTime} />
+        <meta property="article:modified_time" content={article.modifiedTime} />
+        <meta property="article:section" content={article.category} />
+      </>
+    )}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem('nipao-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'light' || stored === 'dark' ? stored : prefersDark ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    {showProgress && <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>}
+
+    <header class="site-header" id="site-header">
+      <div class={wide ? 'wrap-wide header-inner' : 'wrap header-inner'}>
+        <a href="/" class="brand" aria-label={SITE.fullTitle}>
+          <img src="/logo.svg" alt="" width="22" height="22" class="brand-mark" />
+          <span>{SITE.title}</span>
+        </a>
+
+        <nav class="header-nav" aria-label="主导航">
+          <div class="nav-links">
+            <a href="/" class="nav-link" aria-current={isHome ? 'page' : undefined}>文章</a>
+            <a href="/archive/" class="nav-link" aria-current={isArchive ? 'page' : undefined}>归档</a>
+            {SITE.externalLinks.map((item) => (
+              <a
+                href={item.href}
+                class="nav-link nav-hide-mobile"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {item.label}
+              </a>
+            ))}
+            <a href="/rss.xml" class="nav-link nav-hide-mobile">RSS</a>
+          </div>
+
+          <div class="header-actions">
+            <button
+              type="button"
+              class="icon-btn"
+              id="search-trigger"
+              aria-label="搜索文章"
+              title="搜索文章 (⌘K)"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <span class="kbd-hint">⌘K</span>
+            </button>
+
+            <button
+              type="button"
+              class="icon-btn"
+              id="theme-toggle"
+              aria-label="切换明暗主题"
+              title="切换明暗主题"
+            >
+              <svg class="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+              <svg class="theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+            </button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class={wide ? 'wrap-wide footer-inner' : 'wrap footer-inner'}>
+        <span class="tabular">© {new Date().getFullYear()} {SITE.title} · {SITE.author}</span>
+        <div class="footer-links">
+          <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
+            GitHub Issues
+          </a>
+          <a href="/archive/">归档</a>
+          <a href="/rss.xml">RSS</a>
+        </div>
+      </div>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" aria-label="站内搜索">
+      <div class="search-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="搜索标题、分类或正文关键词..."
+          autocomplete="off"
+        />
+        <button type="button" class="search-close" id="search-close">ESC</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+    </dialog>
+
+    <script is:inline>
+      (() => {
+        const header = document.getElementById('site-header');
+        const onScroll = () => {
+          if (header) header.dataset.scrolled = window.scrollY > 8 ? 'true' : 'false';
+        };
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        const themeBtn = document.getElementById('theme-toggle');
+        themeBtn?.addEventListener('click', () => {
+          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          localStorage.setItem('nipao-theme', next);
+        });
+
+        const dialog = document.getElementById('search-dialog');
+        const trigger = document.getElementById('search-trigger');
+        const closeBtn = document.getElementById('search-close');
+        const input = document.getElementById('search-input');
+        const resultsEl = document.getElementById('search-results');
+
+        let searchData = null;
+        let activeIndex = -1;
+
+        async function loadIndex() {
+          if (searchData) return searchData;
+          try {
+            const res = await fetch('/search-index.json');
+            searchData = await res.json();
+          } catch {
+            searchData = [];
+          }
+          return searchData;
+        }
+
+        function escapeHtml(str) {
+          return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        function renderResults(items, query) {
+          activeIndex = -1;
+          if (!items.length) {
+            resultsEl.innerHTML = `<li class="search-status">${query ? '没有找到匹配的文章' : '输入关键词搜索文章'}</li>`;
+            return;
+          }
+          resultsEl.innerHTML = items
+            .slice(0, 12)
+            .map(
+              (item, idx) =>
+                `<li role="option"><a href="${item.url}" class="search-result-link" data-idx="${idx}"><div class="search-result-title">${escapeHtml(item.title)}</div><div class="search-result-meta">${escapeHtml(item.date)} · ${escapeHtml(item.category)} · ${item.readingMinutes} 分钟阅读</div></a></li>`
+            )
+            .join('');
+        }
+
+        async function openSearch() {
+          if (!dialog || !input) return;
+          dialog.showModal();
+          input.value = '';
+          const data = await loadIndex();
+          renderResults(data.slice(0, 6), '');
+          requestAnimationFrame(() => input.focus());
+        }
+
+        function updateSelection(nextIdx) {
+          const links = resultsEl.querySelectorAll('.search-result-link');
+          if (!links.length) return;
+          activeIndex = (nextIdx + links.length) % links.length;
+          links.forEach((el, idx) => {
+            el.setAttribute('aria-selected', idx === activeIndex ? 'true' : 'false');
+            if (idx === activeIndex) el.scrollIntoView({ block: 'nearest' });
+          });
+        }
+
+        trigger?.addEventListener('click', openSearch);
+        closeBtn?.addEventListener('click', () => dialog?.close());
+        dialog?.addEventListener('click', (e) => {
+          if (e.target === dialog) dialog.close();
+        });
+
+        input?.addEventListener('input', async () => {
+          const q = input.value.trim().toLowerCase();
+          const data = await loadIndex();
+          if (!q) {
+            renderResults(data.slice(0, 6), '');
+            return;
+          }
+          const terms = q.split(/\s+/).filter(Boolean);
+          const matched = data.filter((item) => {
+            const hay = `${item.title} ${item.category} ${item.excerpt} ${item.body}`.toLowerCase();
+            return terms.every((t) => hay.includes(t));
+          });
+          renderResults(matched, q);
+        });
+
+        input?.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            updateSelection(activeIndex + 1);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            updateSelection(activeIndex - 1);
+          } else if (e.key === 'Enter' && activeIndex >= 0) {
+            const links = resultsEl.querySelectorAll('.search-result-link');
+            if (links[activeIndex]) {
+              e.preventDefault();
+              window.location.href = links[activeIndex].getAttribute('href');
+            }
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (dialog?.open) dialog.close();
+            else openSearch();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
