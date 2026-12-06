@@ -2,6 +2,7 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { SITE } from '../config';
 import { getAllPosts } from '../lib/posts';
+import { stripMarkdownTitle } from '../lib/seo';
 
 export async function GET(context: APIContext) {
   const posts = await getAllPosts();
@@ -10,7 +11,7 @@ export async function GET(context: APIContext) {
     description: SITE.description,
     site: context.site || SITE.url,
     items: posts.map((post) => ({
-      title: post.data.title,
+      title: stripMarkdownTitle(post.data.title),
       pubDate: post.data.date,
       description: post.data.excerpt,
       categories: [post.data.category, ...post.data.tags],

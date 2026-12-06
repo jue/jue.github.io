@@ -7,7 +7,7 @@ updated: "2025-09-02T10:37:12Z"
 category: "Tech Talk"
 categorySlug: "tech-talk"
 tags: []
-excerpt: "Exported on 2025/7/1 at GMT+8 16:49:48 from Cursor (1.1.6) User @https://aps.autodesk.com/en/docs/viewer/v7/reference/Viewing/Viewer3D 仔细阅读这…"
+excerpt: "详细解析 Autodesk Viewer3D API 的核心初始化流程、参数配置、属性与常用方法的使用方式，帮助开发者快速上手三维模型浏览开发。"
 cover: ""
 readingMinutes: 2
 commentsCount: 0

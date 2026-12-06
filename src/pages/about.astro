@@ -9,14 +9,23 @@ import {
 } from '../data/home';
 import HomeLayout from '../layouts/HomeLayout.astro';
 import { formatDate, formatShortDate, getAllPosts } from '../lib/posts';
+import { buildBreadcrumbJsonLd, buildProfilePageJsonLd } from '../lib/seo';
 
 const allPosts = await getAllPosts();
 const recentPosts = allPosts.slice(0, 5);
+const jsonLd = [
+  buildProfilePageJsonLd(),
+  buildBreadcrumbJsonLd([
+    { name: '首页', url: '/' },
+    { name: '关于', url: '/about/' },
+  ]),
+];
 ---
 
 <HomeLayout
-  title={`关于 · ${SITE.title}`}
+  title={`关于 ${HOME_IDENTITY.name} · ${SITE.fullTitle}`}
   description={HOME_META.description}
+  jsonLd={jsonLd}
   showFooter={true}
 >
   <!-- 1. Hero / Identity -->

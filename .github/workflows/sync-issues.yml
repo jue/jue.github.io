@@ -54,3 +54,9 @@ jobs:
           fi
           git commit -m "chore(sync): update blog posts from GitHub Issues"
           git push origin main
+
+      - name: Notify Search Engines (IndexNow & Baidu)
+        continue-on-error: true
+        env:
+          BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
+        run: node scripts/ping-search-engines.mjs

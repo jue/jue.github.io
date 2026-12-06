@@ -8,31 +8,43 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
   showProgress?: boolean;
   showFooter?: boolean;
   prevUrl?: string;
   nextUrl?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   article?: {
     publishedTime: string;
     modifiedTime: string;
     category: string;
+    tags?: string[];
   };
 }
 
 const {
-  title = SITE.fullTitle,
+  title = SITE.seoTitle,
   description = SITE.description,
   image,
+  imageAlt,
+  noindex = false,
   showProgress = false,
   showFooter = false,
   prevUrl,
   nextUrl,
+  jsonLd,
   article,
 } = Astro.props;
 
 const currentYear = new Date().getFullYear();
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
-const ogImage = image ? new URL(image, SITE.url).href : `${SITE.url}/logo.svg`;
+const isDefaultOg = !image;
+const ogImage = image ? new URL(image, SITE.url).href : new URL(SITE.defaultOgImage, SITE.url).href;
+const resolvedOgImageAlt = imageAlt || title;
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const serializeJsonLd = (schema: Record<string, unknown>) =>
+  JSON.stringify(schema).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -43,35 +55,59 @@ const ogImage = image ? new URL(image, SITE.url).href : `${SITE.url}/logo.svg`;
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content={SITE.author} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    {SITE.verification.google && (
+      <meta name="google-site-verification" content={SITE.verification.google} />
+    )}
     <meta name="msvalidate.01" content={SITE.verification.bing} />
     <meta name="baidu-site-verification" content={SITE.verification.baidu} />
-    <link rel="canonical" href={canonicalUrl} />
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
     {prevUrl && <link rel="prev" href={new URL(prevUrl, SITE.url).href} />}
     {nextUrl && <link rel="next" href={new URL(nextUrl, SITE.url).href} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title={SITE.fullTitle} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin />
 
     <meta property="og:site_name" content={SITE.fullTitle} />
+    <meta property="og:locale" content={SITE.locale} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
+    {isDefaultOg && (
+      <>
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+      </>
+    )}
     <meta property="og:type" content={article ? 'article' : 'website'} />
     {article && (
       <>
         <meta property="article:published_time" content={article.publishedTime} />
         <meta property="article:modified_time" content={article.modifiedTime} />
         <meta property="article:section" content={article.category} />
+        <meta property="article:author" content={SITE.author} />
+        {article.tags?.map((tag) => (
+          <meta property="article:tag" content={tag} />
+        ))}
       </>
     )}
 
-    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SITE.twitterHandle} />
+    <meta name="twitter:creator" content={SITE.twitterHandle} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
+
+    {jsonLdList.map((schema) => (
+      <script type="application/ld+json" set:html={serializeJsonLd(schema)} />
+    ))}
 
     <script is:inline>
       (() => {
@@ -195,6 +231,7 @@ const ogImage = image ? new URL(image, SITE.url).href : `${SITE.url}/logo.svg`;
           <div class="footer-colophon-links">
             <a href="/">文章</a>
             <a href="/archive/">归档</a>
+            <a href="/about/">关于</a>
             <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
               GitHub Issues
             </a>

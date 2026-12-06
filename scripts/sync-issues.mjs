@@ -488,6 +488,9 @@ function extractExcerpt(markdown, maxLen = 140) {
   if (!markdown) return '';
   const plain = markdown
     .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^_?Exported on .*?from Cursor.*?_?$/gim, ' ')
+    .replace(/^\*\*(?:User|Cursor)\*\*\s*$/gim, ' ')
+    .replace(/@https?:\/\/\S+/gi, ' ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
     .replace(/<img[^>]*>/gi, ' ')
@@ -503,7 +506,12 @@ function extractExcerpt(markdown, maxLen = 140) {
     .trim();
 
   if (plain.length <= maxLen) return plain;
-  return `${plain.slice(0, maxLen).trim()}…`;
+  let sliced = plain.slice(0, maxLen).trim();
+  // Avoid cutting an English word/token in half at the end of the excerpt
+  if (/[A-Za-z0-9-]$/.test(sliced) && /^[A-Za-z0-9-]/.test(plain.slice(maxLen))) {
+    sliced = sliced.replace(/[A-Za-z0-9-]+$/, '').trim();
+  }
+  return `${sliced}…`;
 }
 
 function estimateReadingMinutes(markdown) {

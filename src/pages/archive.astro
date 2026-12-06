@@ -3,6 +3,11 @@ import { SITE } from '../config';
 import HomeLayout from '../layouts/HomeLayout.astro';
 import '../styles/blog.css';
 import { formatShortDate, getAllPosts, type BlogPost } from '../lib/posts';
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  stripMarkdownTitle,
+} from '../lib/seo';
 
 const posts = await getAllPosts();
 const grouped = new Map<number, BlogPost[]>();
@@ -12,11 +17,25 @@ for (const post of posts) {
   grouped.get(year)!.push(post);
 }
 const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
+const archiveDesc = `NIPAO 博客文章归档，共收录 ${posts.length} 篇全栈开发、自托管运维与 AI 工具技术笔记。`;
+const jsonLd = [
+  buildCollectionPageJsonLd({
+    name: `归档 · ${SITE.fullTitle}`,
+    description: archiveDesc,
+    url: '/archive/',
+    posts,
+  }),
+  buildBreadcrumbJsonLd([
+    { name: '首页', url: '/' },
+    { name: '归档', url: '/archive/' },
+  ]),
+];
 ---
 
 <HomeLayout
   title={`归档 · ${SITE.title}`}
-  description={`共收录 ${posts.length} 篇文章，按年份归档`}
+  description={archiveDesc}
+  jsonLd={jsonLd}
   showFooter={true}
 >
   <div class="home-col blog-page">
@@ -44,7 +63,7 @@ const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
                   {formatShortDate(post.data.date)}
                 </time>
                 <a href={`/posts/${post.data.slug}/`} class="archive-title">
-                  {post.data.title}
+                  {stripMarkdownTitle(post.data.title)}
                 </a>
                 <a href={`/category/${post.data.categorySlug}/`} class="archive-cat">
                   {post.data.category}

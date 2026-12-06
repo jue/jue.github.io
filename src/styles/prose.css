@@ -44,11 +44,35 @@
   }
 }
 
-/* Top Back Navigation with Masked Dual-Arrow Slide */
+/* Top Back Navigation with Masked Dual-Arrow Slide + Subtle Breadcrumb */
 .article-back-row {
   min-height: 36px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.article-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--home-text-sm);
+  color: var(--home-ink-muted);
+}
+
+.article-breadcrumb a {
+  color: var(--home-ink-muted);
+  transition: color 180ms var(--home-ease);
+}
+
+.article-breadcrumb a:hover {
+  color: var(--home-ink);
+}
+
+.article-breadcrumb span {
+  opacity: 0.4;
 }
 
 .article-back {
@@ -519,6 +543,82 @@
   font-weight: 500;
   line-height: 1.45;
   color: var(--home-ink);
+}
+
+/* Related Posts Section (Mara Hairline List) */
+.article-related {
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--home-line);
+}
+
+.article-related-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.article-related-title {
+  margin: 0;
+  font-family: var(--home-font-hand);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--home-ink);
+}
+
+.article-related-sub {
+  font-size: var(--home-text-sm);
+  color: var(--home-ink-muted);
+}
+
+.article-related-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.article-related-item {
+  border-bottom: 1px solid var(--home-line);
+}
+
+.article-related-item:last-child {
+  border-bottom: none;
+}
+
+.article-related-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 0;
+  transition: opacity 180ms var(--home-ease);
+}
+
+.article-related-link:hover {
+  opacity: 0.68;
+}
+
+.article-related-post-title {
+  font-size: var(--home-text-body);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--home-ink);
+}
+
+.article-related-meta {
+  flex-shrink: 0;
+  font-size: var(--home-text-sm);
+  color: var(--home-ink-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 559px) {
+  .article-related-link {
+    flex-direction: column;
+    gap: 4px;
+  }
 }
 
 /* Comments Section (Mara Inverted Pill CTA + Hairline Rows) */

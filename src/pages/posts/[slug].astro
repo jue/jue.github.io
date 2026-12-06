@@ -4,7 +4,18 @@ import { marked } from 'marked';
 import { SITE } from '../../config';
 import HomeLayout from '../../layouts/HomeLayout.astro';
 import '../../styles/prose.css';
-import { formatDate, getAllPosts, getCommentsForIssue } from '../../lib/posts';
+import {
+  formatDate,
+  getAllPosts,
+  getCommentsForIssue,
+  getRelatedPosts,
+} from '../../lib/posts';
+import {
+  buildArticleJsonLd,
+  buildBreadcrumbJsonLd,
+  stripMarkdownTitle,
+  toAbsoluteUrl,
+} from '../../lib/seo';
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -14,14 +25,32 @@ export async function getStaticPaths() {
       post,
       prevPost: posts[index + 1] || null,
       nextPost: posts[index - 1] || null,
+      relatedPosts: getRelatedPosts(post, posts, 3),
     },
   }));
 }
 
-const { post, prevPost, nextPost } = Astro.props;
+const { post, prevPost, nextPost, relatedPosts } = Astro.props;
 const { Content, headings } = await render(post);
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 const comments = getCommentsForIssue(post.data.issueNumber);
+
+const cleanTitle = stripMarkdownTitle(post.data.title);
+const canonicalUrl = toAbsoluteUrl(`/posts/${post.data.slug}/`);
+const ogImage = post.data.cover
+  ? toAbsoluteUrl(post.data.cover)
+  : toAbsoluteUrl(SITE.defaultOgImage);
+const showUpdated =
+  post.data.updated.getTime() - post.data.date.getTime() > 24 * 60 * 60 * 1000;
+
+const jsonLd = [
+  buildArticleJsonLd(post, canonicalUrl, ogImage),
+  buildBreadcrumbJsonLd([
+    { name: '首页', url: '/' },
+    { name: post.data.category, url: `/category/${post.data.categorySlug}/` },
+    { name: cleanTitle, url: `/posts/${post.data.slug}/` },
+  ]),
+];
 
 const renderedComments = await Promise.all(
   comments.map(async (c) => ({
@@ -32,15 +61,18 @@ const renderedComments = await Promise.all(
 ---
 
 <HomeLayout
-  title={`${post.data.title} · ${SITE.title}`}
-  description={post.data.excerpt || post.data.title}
+  title={`${cleanTitle} · ${SITE.title}`}
+  description={post.data.excerpt || cleanTitle}
   image={post.data.cover || undefined}
+  imageAlt={cleanTitle}
+  jsonLd={jsonLd}
   showProgress={true}
   showFooter={true}
   article={{
     publishedTime: post.data.date.toISOString(),
     modifiedTime: post.data.updated.toISOString(),
     category: post.data.category,
+    tags: post.data.tags,
   }}
 >
   <div class="article-wrap">
@@ -61,11 +93,25 @@ const renderedComments = await Promise.all(
           </span>
           <span>返回文章列表</span>
         </a>
+
+        <nav class="article-breadcrumb" aria-label="面包屑导航">
+          <a href="/">首页</a>
+          <span aria-hidden="true">/</span>
+          <a href={`/category/${post.data.categorySlug}/`}>{post.data.category}</a>
+        </nav>
       </div>
 
       <header class="article-header">
         <div class="article-meta">
           <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+          {showUpdated && (
+            <>
+              <span class="article-meta-sep" aria-hidden="true">·</span>
+              <span>
+                更新于 <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated)}</time>
+              </span>
+            </>
+          )}
           <span class="article-meta-sep" aria-hidden="true">·</span>
           <a href={`/category/${post.data.categorySlug}/`} class="article-meta-link">
             {post.data.category}
@@ -83,7 +129,7 @@ const renderedComments = await Promise.all(
           </a>
         </div>
 
-        <h1 class="article-title">{post.data.title}</h1>
+        <h1 class="article-title">{cleanTitle}</h1>
       </header>
     </div>
 
@@ -119,7 +165,7 @@ const renderedComments = await Promise.all(
             {prevPost && (
               <a href={`/posts/${prevPost.data.slug}/`} class="article-post-nav-link">
                 <span class="article-post-nav-dir">← 上一篇</span>
-                <span class="article-post-nav-title">{prevPost.data.title}</span>
+                <span class="article-post-nav-title">{stripMarkdownTitle(prevPost.data.title)}</span>
               </a>
             )}
           </div>
@@ -130,11 +176,32 @@ const renderedComments = await Promise.all(
                 class="article-post-nav-link article-post-nav-link--next"
               >
                 <span class="article-post-nav-dir">下一篇 →</span>
-                <span class="article-post-nav-title">{nextPost.data.title}</span>
+                <span class="article-post-nav-title">{stripMarkdownTitle(nextPost.data.title)}</span>
               </a>
             )}
           </div>
         </nav>
+      )}
+
+      {relatedPosts.length > 0 && (
+        <section class="article-related" aria-labelledby="related-heading">
+          <div class="article-related-head">
+            <h2 class="article-related-title" id="related-heading">Related</h2>
+            <span class="article-related-sub">相关阅读</span>
+          </div>
+          <ul class="article-related-list">
+            {relatedPosts.map((rel) => (
+              <li class="article-related-item">
+                <a href={`/posts/${rel.data.slug}/`} class="article-related-link">
+                  <span class="article-related-post-title">{stripMarkdownTitle(rel.data.title)}</span>
+                  <span class="article-related-meta tabular">
+                    {formatDate(rel.data.date)} · {rel.data.category}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <section class="article-comments" aria-label="评论讨论">

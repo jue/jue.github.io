@@ -44,6 +44,30 @@ export function getCommentsForIssue(issueNumber: number): IssueComment[] {
   return record[String(issueNumber)] || [];
 }
 
+export function getRelatedPosts(
+  current: BlogPost,
+  allPosts: BlogPost[],
+  limit = 3
+): BlogPost[] {
+  const currentTags = new Set(current.data.tags.map((t) => t.toLowerCase()));
+  return allPosts
+    .filter((p) => p.data.slug !== current.data.slug)
+    .map((p) => {
+      let score = 0;
+      if (p.data.categorySlug === current.data.categorySlug) score += 3;
+      for (const tag of p.data.tags) {
+        if (currentTags.has(tag.toLowerCase())) score += 2;
+      }
+      return { post: p, score };
+    })
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.post.data.date.getTime() - a.post.data.date.getTime();
+    })
+    .slice(0, limit)
+    .map((entry) => entry.post);
+}
+
 export function formatDate(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   const y = d.getFullYear();

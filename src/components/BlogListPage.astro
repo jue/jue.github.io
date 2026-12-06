@@ -9,6 +9,11 @@ import {
   type BlogPost,
   type CategoryInfo,
 } from '../lib/posts';
+import {
+  buildCollectionPageJsonLd,
+  buildWebsiteJsonLd,
+  stripMarkdownTitle,
+} from '../lib/seo';
 
 interface Props {
   posts: BlogPost[];
@@ -21,12 +26,29 @@ interface Props {
 const { posts, categories, totalCount, currentPage, totalPages } = Astro.props;
 
 const isFirstPage = currentPage === 1;
-const pageTitle = isFirstPage ? SITE.fullTitle : `第 ${currentPage} 页 · ${SITE.fullTitle}`;
+const pageTitle = isFirstPage ? SITE.seoTitle : `第 ${currentPage} 页 · ${SITE.fullTitle}`;
 const pageDesc = isFirstPage
   ? SITE.description
   : `${SITE.description}（第 ${currentPage} / ${totalPages} 页）`;
 const prevUrl = currentPage > 1 ? (currentPage === 2 ? '/' : `/page/${currentPage - 1}/`) : undefined;
 const nextUrl = currentPage < totalPages ? `/page/${currentPage + 1}/` : undefined;
+const pagePath = isFirstPage ? '/' : `/page/${currentPage}/`;
+const jsonLd = isFirstPage
+  ? [
+      buildWebsiteJsonLd(),
+      buildCollectionPageJsonLd({
+        name: SITE.fullTitle,
+        description: pageDesc,
+        url: pagePath,
+        posts,
+      }),
+    ]
+  : buildCollectionPageJsonLd({
+      name: pageTitle,
+      description: pageDesc,
+      url: pagePath,
+      posts,
+    });
 ---
 
 <HomeLayout
@@ -34,21 +56,23 @@ const nextUrl = currentPage < totalPages ? `/page/${currentPage + 1}/` : undefin
   description={pageDesc}
   prevUrl={prevUrl}
   nextUrl={nextUrl}
+  jsonLd={jsonLd}
   showFooter={true}
 >
   <div class="home-col blog-page">
     <section class="blog-masthead reveal">
       <div class="blog-masthead-head">
-        <h1 class="blog-masthead-title">Writing</h1>
+        <h1 class="blog-masthead-title">Writing<span class="sr-only"> · {SITE.fullTitle}</span></h1>
         <span class="blog-masthead-sub">
           {SITE.fullTitle} · {totalCount} 篇文章{!isFirstPage ? ` · 第 ${currentPage} / ${totalPages} 页` : ''}
         </span>
       </div>
       <p class="blog-masthead-desc">
-        {SITE.description}，由 GitHub Issues 驱动。
+        {SITE.description}
       </p>
       <div class="blog-masthead-links">
         <a href="/archive/">按年归档</a>
+        <a href="/about/">关于与作品</a>
         <a
           href={`https://github.com/${SITE.githubRepo}/issues`}
           target="_blank"
@@ -85,7 +109,7 @@ const nextUrl = currentPage < totalPages ? `/page/${currentPage + 1}/` : undefin
               {post.data.cover ? (
                 <img
                   src={post.data.cover}
-                  alt={post.data.title}
+                  alt={stripMarkdownTitle(post.data.title)}
                   loading={index < 3 ? 'eager' : 'lazy'}
                   decoding="async"
                 />
@@ -98,7 +122,7 @@ const nextUrl = currentPage < totalPages ? `/page/${currentPage + 1}/` : undefin
 
             <div class="blog-row-content">
               <h2 class="blog-row-title">
-                <a href={`/posts/${post.data.slug}/`}>{post.data.title}</a>
+                <a href={`/posts/${post.data.slug}/`}>{stripMarkdownTitle(post.data.title)}</a>
                 {isFirstPage && index === 0 && (
                   <span class="blog-new-mark" aria-label="最新发布">New</span>
                 )}
