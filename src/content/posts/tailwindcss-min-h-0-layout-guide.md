@@ -13,7 +13,7 @@ readingMinutes: 3
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/10"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 在用 TailwindCSS 搭建响应式布局，尤其是基于 Flexbox 的结构时，你或许会遇到这样一个不起眼但非常关键的工具类——`min-h-0`。本文将拆解它的原理、应用场景，以及最佳实践。

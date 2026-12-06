@@ -13,7 +13,7 @@ readingMinutes: 3
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/12"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 前几天，苹果刚上线了全新的 App Store 网页版，界面做得很漂亮。结果没多久，就有人发现：整个前端源代码都被扒下来，传到 GitHub 上了。

@@ -8,12 +8,12 @@ category: "Tech Talk"
 categorySlug: "tech-talk"
 tags: []
 excerpt: "作为 Proxmox VE (PVE) 用户，我们都享受着它带来的强大虚拟化能力。但一个常见的痛点是：PVE 主机本身稳定如山，可里面的某台虚拟机（Guest OS）却可能因为应用 Bug、内存溢出或内核崩溃而陷入“假死”状态。此时，虚拟机进程在 PVE 上看是运行的，但其内部系…"
-cover: "https://github.com/user-attachments/assets/ca3655dd-9bac-411c-9baa-ecb0e6262c0b"
+cover: "/images/synced/c633a0f30c4b6027.webp"
 readingMinutes: 5
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/3"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 #### 前言：为什么需要这个功能？
@@ -22,7 +22,7 @@ authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
 
 手动登录 PVE 然后重启虚拟机固然可以解决，但这显然不够自动化和高可用。本教程将带你从零开始，构建一个稳定可靠的“哨兵”系统，让 PVE 能够自动侦测到虚拟机的“假死”状态，并果断执行重启操作，实现服务的自动恢复。
 
-<img width="3840" height="2160" alt="Image" src="https://github.com/user-attachments/assets/ca3655dd-9bac-411c-9baa-ecb0e6262c0b" />
+<img width="3840" height="2160" alt="Image" src="/images/synced/c633a0f30c4b6027.webp" />
 
 #### 核心思路
 

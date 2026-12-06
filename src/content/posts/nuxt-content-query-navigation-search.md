@@ -13,7 +13,7 @@ readingMinutes: 4
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/6"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 `@nuxt/content` 是 Nuxt 生态中最受欢迎的模块之一。它能让你轻松地将 Markdown、YAML、CSV 或 JSON 文件作为内容源，从而构建出功能强大的内容驱动型网站，无论是博客、文档还是作品集。

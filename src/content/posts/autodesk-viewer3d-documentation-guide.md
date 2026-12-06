@@ -13,7 +13,7 @@ readingMinutes: 2
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/2"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 # 理解Autodesk Viewer3D文档的使用方法

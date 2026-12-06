@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'jue/jue.github.io';
 const [OWNER, REPO_NAME] = REPO.split('/');
@@ -12,6 +14,247 @@ const POSTS_DIR = path.join(ROOT_DIR, 'src/content/posts');
 const COMMENTS_FILE = path.join(ROOT_DIR, 'src/data/comments.json');
 const SLUG_MAP_FILE = path.join(ROOT_DIR, 'src/data/slug-map.json');
 const README_FILE = path.join(ROOT_DIR, 'README.md');
+const SYNCED_IMAGES_DIR = path.join(ROOT_DIR, 'public/images/synced');
+const SYNCED_IMAGES_PUBLIC_PREFIX = '/images/synced';
+
+const IMAGE_MAX_WIDTH = 1600;
+const AVATAR_MAX_SIZE = 128;
+const WEBP_QUALITY = 82;
+
+const GITHUB_IMAGE_HOSTS = new Set([
+  'raw.githubusercontent.com',
+  'user-images.githubusercontent.com',
+  'private-user-images.githubusercontent.com',
+  'camo.githubusercontent.com',
+  'avatars.githubusercontent.com',
+  'objects.githubusercontent.com',
+]);
+
+function isGitHubImageUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+
+  const host = parsed.hostname.toLowerCase();
+  if (GITHUB_IMAGE_HOSTS.has(host)) return true;
+
+  if (host === 'github.com' || host === 'www.github.com') {
+    if (parsed.pathname.startsWith('/user-attachments/assets/')) return true;
+    if (/\/raw\//.test(parsed.pathname)) return true;
+    if (/\/blob\//.test(parsed.pathname) && parsed.searchParams.get('raw') === 'true') return true;
+  }
+
+  return false;
+}
+
+async function fetchWithSafeRedirects(rawUrl, { useToken = false } = {}) {
+  let currentUrl = rawUrl;
+  for (let hop = 0; hop < 6; hop += 1) {
+    const parsed = new URL(currentUrl);
+    const headers = {
+      'User-Agent': 'nipao-blog-sync/1.0',
+      Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+    };
+    if (useToken && TOKEN && (parsed.hostname === 'github.com' || parsed.hostname === 'api.github.com')) {
+      headers.Authorization = `Bearer ${TOKEN}`;
+    }
+
+    const res = await fetch(currentUrl, {
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location');
+      if (!location) {
+        throw new Error(`HTTP ${res.status} without Location header for ${currentUrl}`);
+      }
+      currentUrl = new URL(location, currentUrl).href;
+      continue;
+    }
+
+    return res;
+  }
+  throw new Error(`Too many redirects for ${rawUrl}`);
+}
+
+async function downloadImage(rawUrl) {
+  let lastErr;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      let res = await fetchWithSafeRedirects(rawUrl, { useToken: false });
+      if (!res.ok && (res.status === 401 || res.status === 403 || res.status === 404) && TOKEN) {
+        res = await fetchWithSafeRedirects(rawUrl, { useToken: true });
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      const buffer = Buffer.from(await res.arrayBuffer());
+      return { buffer, contentType };
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 800 * attempt));
+      }
+    }
+  }
+  throw lastErr;
+}
+
+async function loadExistingSyncedImages() {
+  const byHash = new Map();
+  try {
+    const files = await fs.readdir(SYNCED_IMAGES_DIR);
+    for (const file of files) {
+      if (file.startsWith('.')) continue;
+      const hash = file.replace(/\.[^.]+$/, '');
+      if (hash) byHash.set(hash, file);
+    }
+  } catch {
+    // Directory does not exist yet
+  }
+  return byHash;
+}
+
+function createImageLocalizer(existingByHash) {
+  const usedFiles = new Set();
+  const urlCache = new Map();
+
+  async function localizeUrl(rawUrl, kind = 'content') {
+    if (!isGitHubImageUrl(rawUrl)) return rawUrl;
+
+    const cacheKey = `${kind}:${rawUrl}`;
+    if (urlCache.has(cacheKey)) {
+      return urlCache.get(cacheKey);
+    }
+
+    const hash = crypto.createHash('sha256').update(cacheKey).digest('hex').slice(0, 16);
+    const existingFile = existingByHash.get(hash);
+    if (existingFile) {
+      usedFiles.add(existingFile);
+      const publicPath = `${SYNCED_IMAGES_PUBLIC_PREFIX}/${existingFile}`;
+      urlCache.set(cacheKey, publicPath);
+      return publicPath;
+    }
+
+    try {
+      const { buffer, contentType } = await downloadImage(rawUrl);
+      const isSvg =
+        contentType.includes('image/svg+xml') ||
+        buffer.subarray(0, 256).toString('utf8').trimStart().startsWith('<svg');
+
+      let fileName;
+      let outputBuffer;
+
+      if (isSvg) {
+        fileName = `${hash}.svg`;
+        outputBuffer = buffer;
+      } else {
+        if (contentType && !contentType.startsWith('image/') && !contentType.includes('octet-stream')) {
+          console.warn(`Skip non-image GitHub URL (${contentType}): ${rawUrl}`);
+          urlCache.set(cacheKey, rawUrl);
+          return rawUrl;
+        }
+
+        const meta = await sharp(buffer, { animated: true }).metadata();
+        if (!meta.format) {
+          console.warn(`Skip unrecognized image format: ${rawUrl}`);
+          urlCache.set(cacheKey, rawUrl);
+          return rawUrl;
+        }
+
+        if (meta.format === 'gif' && (meta.pages || 1) > 1) {
+          fileName = `${hash}.gif`;
+          outputBuffer = buffer;
+        } else {
+          fileName = `${hash}.webp`;
+          const maxDim = kind === 'avatar' ? AVATAR_MAX_SIZE : IMAGE_MAX_WIDTH;
+          outputBuffer = await sharp(buffer)
+            .rotate()
+            .resize({
+              width: maxDim,
+              height: kind === 'avatar' ? maxDim : undefined,
+              fit: 'inside',
+              withoutEnlargement: true,
+            })
+            .webp({ quality: WEBP_QUALITY })
+            .toBuffer();
+        }
+      }
+
+      await fs.mkdir(SYNCED_IMAGES_DIR, { recursive: true });
+      await fs.writeFile(path.join(SYNCED_IMAGES_DIR, fileName), outputBuffer);
+      existingByHash.set(hash, fileName);
+      usedFiles.add(fileName);
+
+      const publicPath = `${SYNCED_IMAGES_PUBLIC_PREFIX}/${fileName}`;
+      urlCache.set(cacheKey, publicPath);
+      const beforeKb = Math.round(buffer.length / 1024);
+      const afterKb = Math.round(outputBuffer.length / 1024);
+      console.log(`Localized ${kind} image: ${rawUrl} -> ${publicPath} (${beforeKb}KB -> ${afterKb}KB)`);
+      return publicPath;
+    } catch (err) {
+      console.warn(`Failed to localize image ${rawUrl} (${err.message}), keeping original URL.`);
+      urlCache.set(cacheKey, rawUrl);
+      return rawUrl;
+    }
+  }
+
+  async function localizeMarkdown(markdown) {
+    if (!markdown) return markdown;
+    // Skip fenced code blocks so sample snippets stay untouched
+    const segments = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~)/g);
+    const urls = new Set();
+
+    const mdImgRe = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)[^)]*\)/g;
+    const htmlImgRe = /<img\b[^>]*?\bsrc=(["'])(https?:\/\/[^"']+)\1/gi;
+
+    for (let i = 0; i < segments.length; i += 2) {
+      const seg = segments[i];
+      for (const m of seg.matchAll(mdImgRe)) {
+        if (isGitHubImageUrl(m[1])) urls.add(m[1]);
+      }
+      for (const m of seg.matchAll(htmlImgRe)) {
+        if (isGitHubImageUrl(m[2])) urls.add(m[2]);
+      }
+    }
+
+    if (urls.size === 0) return markdown;
+
+    const replacements = new Map();
+    for (const url of urls) {
+      const localized = await localizeUrl(url, 'content');
+      if (localized !== url) {
+        replacements.set(url, localized);
+      }
+    }
+
+    if (replacements.size === 0) return markdown;
+
+    for (let i = 0; i < segments.length; i += 2) {
+      segments[i] = segments[i]
+        .replace(/(!\[[^\]]*\]\()(https?:\/\/[^\s)]+)([^)]*\))/g, (full, pre, url, post) => {
+          const next = replacements.get(url);
+          return next ? `${pre}${next}${post}` : full;
+        })
+        .replace(/(<img\b[^>]*?\bsrc=)(["'])(https?:\/\/[^"']+)\2/gi, (full, pre, quote, url) => {
+          const next = replacements.get(url);
+          return next ? `${pre}${quote}${next}${quote}` : full;
+        });
+    }
+
+    return segments.join('');
+  }
+
+  return { localizeUrl, localizeMarkdown, usedFiles };
+}
 
 function getHeaders() {
   const headers = {
@@ -233,8 +476,8 @@ function extractLabels(labels) {
 
 function extractCover(markdown) {
   if (!markdown) return '';
-  const mdMatch = markdown.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/i);
-  const htmlMatch = markdown.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+  const mdMatch = markdown.match(/!\[[^\]]*\]\(((?:https?:\/\/|\/)[^\s)]+)\)/i);
+  const htmlMatch = markdown.match(/<img[^>]+src=["']((?:https?:\/\/|\/)[^"']+)["']/i);
   if (mdMatch && htmlMatch) {
     return mdMatch.index < htmlMatch.index ? mdMatch[1] : htmlMatch[1];
   }
@@ -335,11 +578,18 @@ function generateReadme(posts) {
 
 async function main() {
   console.log(`Syncing issues from ${OWNER}/${REPO_NAME} (author: ${AUTHOR})...`);
-  const [issues, slugMap] = await Promise.all([fetchAllOpenIssues(), loadSlugMap()]);
+  const [issues, slugMap, existingImages] = await Promise.all([
+    fetchAllOpenIssues(),
+    loadSlugMap(),
+    loadExistingSyncedImages(),
+  ]);
   console.log(`Found ${issues.length} published open issues.`);
+
+  const imageLocalizer = createImageLocalizer(existingImages);
 
   await fs.mkdir(POSTS_DIR, { recursive: true });
   await fs.mkdir(path.dirname(COMMENTS_FILE), { recursive: true });
+  await fs.mkdir(SYNCED_IMAGES_DIR, { recursive: true });
 
   const syncedFiles = new Set();
   const usedSlugs = new Set();
@@ -349,7 +599,8 @@ async function main() {
 
   for (const issue of issues) {
     const rawBody = normalizeBody(issue.body);
-    const { explicitSlug, body } = extractInlineSlugDirective(rawBody);
+    const { explicitSlug, body: rawCleanBody } = extractInlineSlugDirective(rawBody);
+    const body = await imageLocalizer.localizeMarkdown(rawCleanBody);
     const key = String(issue.number);
 
     let slug =
@@ -363,6 +614,7 @@ async function main() {
     nextSlugMap[key] = slug;
 
     const { category, categorySlug, tags } = extractLabels(issue.labels);
+    const authorAvatar = await imageLocalizer.localizeUrl(issue.user?.avatar_url || '', 'avatar');
     const meta = {
       issueNumber: issue.number,
       slug,
@@ -378,7 +630,7 @@ async function main() {
       commentsCount: issue.comments || 0,
       issueUrl: issue.html_url,
       author: issue.user?.login || AUTHOR,
-      authorAvatar: issue.user?.avatar_url || '',
+      authorAvatar,
     };
 
     const fileName = `${slug}.md`;
@@ -391,16 +643,22 @@ async function main() {
       const rawComments = await fetchJson(
         `https://api.github.com/repos/${OWNER}/${REPO_NAME}/issues/${issue.number}/comments?per_page=100`
       );
-      commentsByIssue[key] = rawComments.map((c) => ({
-        id: c.id,
-        author: c.user?.login || 'anonymous',
-        authorUrl: c.user?.html_url || '',
-        avatarUrl: c.user?.avatar_url || '',
-        isAuthor: c.user?.login === AUTHOR,
-        createdAt: c.created_at,
-        body: normalizeBody(c.body),
-        htmlUrl: c.html_url,
-      }));
+      const localizedComments = [];
+      for (const c of rawComments) {
+        const avatarUrl = await imageLocalizer.localizeUrl(c.user?.avatar_url || '', 'avatar');
+        const commentBody = await imageLocalizer.localizeMarkdown(normalizeBody(c.body));
+        localizedComments.push({
+          id: c.id,
+          author: c.user?.login || 'anonymous',
+          authorUrl: c.user?.html_url || '',
+          avatarUrl,
+          isAuthor: c.user?.login === AUTHOR,
+          createdAt: c.created_at,
+          body: commentBody,
+          htmlUrl: c.html_url,
+        });
+      }
+      commentsByIssue[key] = localizedComments;
     }
   }
 
@@ -413,6 +671,15 @@ async function main() {
     }
   }
 
+  // Remove stale synced images no longer referenced by any open issue or comment
+  const existingSyncedFiles = await fs.readdir(SYNCED_IMAGES_DIR);
+  for (const file of existingSyncedFiles) {
+    if (!file.startsWith('.') && !imageLocalizer.usedFiles.has(file)) {
+      await fs.unlink(path.join(SYNCED_IMAGES_DIR, file));
+      console.log(`Removed stale synced image: ${file}`);
+    }
+  }
+
   // Sort slug map numerically by issue number for clean diffs
   const sortedSlugMap = Object.fromEntries(
     Object.entries(nextSlugMap).sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -422,7 +689,9 @@ async function main() {
   await fs.writeFile(COMMENTS_FILE, `${JSON.stringify(commentsByIssue, null, 2)}\n`, 'utf8');
   await fs.writeFile(README_FILE, generateReadme(syncedMeta), 'utf8');
 
-  console.log(`Done. Synced ${syncedMeta.length} posts and ${Object.keys(commentsByIssue).length} comment threads.`);
+  console.log(
+    `Done. Synced ${syncedMeta.length} posts, ${Object.keys(commentsByIssue).length} comment threads, and ${imageLocalizer.usedFiles.size} localized GitHub images.`
+  );
 }
 
 main().catch((err) => {

@@ -13,7 +13,7 @@ readingMinutes: 6
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/5"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 ### 【进阶篇】巧用CDN：为家庭服务套上“马甲”，实现完美HTTPS访问

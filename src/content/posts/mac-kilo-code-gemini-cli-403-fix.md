@@ -13,7 +13,7 @@ readingMinutes: 3
 commentsCount: 1
 issueUrl: "https://github.com/jue/jue.github.io/issues/11"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 ### 适用环境

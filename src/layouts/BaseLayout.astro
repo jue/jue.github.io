@@ -26,7 +26,7 @@ const {
 
 const pageTitle = title ? `${title} · ${SITE.title}` : SITE.fullTitle;
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
-const ogImage = image || `${SITE.url}/logo.svg`;
+const ogImage = image ? new URL(image, SITE.url).href : `${SITE.url}/logo.svg`;
 const pathname = Astro.url.pathname;
 const isHome = pathname === '/' || pathname === '';
 const isArchive = pathname.startsWith('/archive');

@@ -13,7 +13,7 @@ readingMinutes: 5
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/4"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 ### 前言：家庭开发者的“甜蜜烦恼”

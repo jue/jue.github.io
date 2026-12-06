@@ -13,7 +13,7 @@ readingMinutes: 3
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/1"
 author: "jue"
-authorAvatar: "https://avatars.githubusercontent.com/u/377499?v=4"
+authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
 
 最近在开发过程中，经常会遇到需要重置Supabase数据库的情况。这些情况包括：
