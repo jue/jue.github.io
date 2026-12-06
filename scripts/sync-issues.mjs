@@ -95,15 +95,104 @@ function extractInlineSlugDirective(body) {
   return { explicitSlug, body: cleaned.trim() };
 }
 
-function deriveSlugFromTitle(title, issueNumber) {
-  const asciiWords = (title || '')
-    .toLowerCase()
-    .replace(/[`'".,!?()[\]{}:：，。！？、（）【】《》“”‘’]/g, ' ')
-    .match(/[a-z0-9]+/g);
+const SLUG_STOP_WORDS = new Set([
+  'a', 'an', 'the', 'of', 'to', 'for', 'in', 'on', 'at', 'by', 'with',
+  'from', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'and', 'or',
+  'how', 'that', 'this', 'these', 'those', 'it', 'its', 'into', 'about',
+  'your', 'my', 'our', 'their', 'as', 'do', 'does', 'did', 'can', 'will',
+]);
 
-  if (asciiWords && asciiWords.length >= 2) {
-    const candidate = sanitizeSlug(asciiWords.slice(0, 8).join('-'));
-    if (candidate.length >= 4) return candidate;
+function slugifyEnglishText(text, maxWords = 7, maxLen = 64) {
+  const rawWords = String(text || '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (rawWords.length === 0) return '';
+
+  const filtered =
+    rawWords.length > 5
+      ? rawWords.filter((w) => !SLUG_STOP_WORDS.has(w))
+      : rawWords;
+  const words = (filtered.length >= 2 ? filtered : rawWords).slice(0, maxWords);
+
+  let slug = '';
+  for (const word of words) {
+    const next = slug ? `${slug}-${word}` : word;
+    if (next.length > maxLen && slug.length > 0) break;
+    slug = next;
+  }
+  return sanitizeSlug(slug);
+}
+
+async function translateToEnglish(text) {
+  const ua = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+
+  const providers = [
+    {
+      name: 'google-gtx',
+      fn: async () => {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(text)}`;
+        const res = await fetch(url, { headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return (data[0] || []).map((part) => part[0]).join('');
+      },
+    },
+    {
+      name: 'google-clients5',
+      fn: async () => {
+        const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=en&q=${encodeURIComponent(text)}`;
+        const res = await fetch(url, { headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          return Array.isArray(data[0]) ? String(data[0][0] || '') : String(data[0] || '');
+        }
+        return String(data || '');
+      },
+    },
+    {
+      name: 'mymemory',
+      fn: async () => {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=zh-CN|en`;
+        const res = await fetch(url, { headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(8000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.responseStatus !== 200) throw new Error(`status ${data.responseStatus}`);
+        return String(data.responseData?.translatedText || '');
+      },
+    },
+  ];
+
+  for (const provider of providers) {
+    try {
+      const translated = (await provider.fn()).trim();
+      if (translated && /[a-z]/i.test(translated)) {
+        console.log(`Translated title via ${provider.name}: "${text}" -> "${translated}"`);
+        return translated;
+      }
+    } catch (err) {
+      console.warn(`Translation provider ${provider.name} failed (${err.message}), trying fallback...`);
+    }
+  }
+  return '';
+}
+
+async function deriveSlugFromTitle(title, issueNumber) {
+  const hasNonAscii = /[^\x00-\x7F]/.test(title || '');
+  if (hasNonAscii) {
+    const translated = await translateToEnglish(title);
+    const translatedSlug = slugifyEnglishText(translated);
+    if (translatedSlug.length >= 3) return translatedSlug;
+  }
+
+  const asciiSlug = slugifyEnglishText(title);
+  if (asciiSlug.length >= 4 && asciiSlug.includes('-')) {
+    return asciiSlug;
   }
   return `post-${issueNumber}`;
 }
@@ -263,7 +352,10 @@ async function main() {
     const { explicitSlug, body } = extractInlineSlugDirective(rawBody);
     const key = String(issue.number);
 
-    let slug = explicitSlug || sanitizeSlug(nextSlugMap[key]) || deriveSlugFromTitle(issue.title, issue.number);
+    let slug =
+      explicitSlug ||
+      sanitizeSlug(nextSlugMap[key]) ||
+      (await deriveSlugFromTitle(issue.title, issue.number));
     if (usedSlugs.has(slug)) {
       slug = `${slug}-${issue.number}`;
     }
