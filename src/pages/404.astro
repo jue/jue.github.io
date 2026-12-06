@@ -1,15 +1,25 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config';
+import HomeLayout from '../layouts/HomeLayout.astro';
+import '../styles/blog.css';
 ---
 
-<BaseLayout title="页面未找到">
-  <div class="wrap">
-    <section class="masthead">
-      <h1>页面未找到</h1>
-      <p class="masthead-desc">你访问的页面可能已移动或删除。</p>
-    </section>
-    <p>
-      <a href="/" class="primary-btn">返回首页</a>
+<HomeLayout
+  title={`页面未找到 · ${SITE.title}`}
+  description="你访问的页面可能已移动或删除。"
+  showFooter={true}
+>
+  <div class="home-col not-found-page reveal">
+    <div class="blog-masthead-head">
+      <h1 class="blog-masthead-title">404</h1>
+      <span class="blog-masthead-sub">页面未找到</span>
+    </div>
+    <p class="blog-masthead-desc">
+      你访问的页面可能已移动或删除，可以回到首页浏览文章，或按年归档查找。
     </p>
+    <div class="not-found-actions">
+      <a href="/" class="not-found-primary">返回首页</a>
+      <a href="/archive/" class="not-found-secondary">按年归档</a>
+    </div>
   </div>
-</BaseLayout>
+</HomeLayout>

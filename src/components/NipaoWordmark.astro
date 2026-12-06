@@ -1,0 +1,61 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+---
+
+<svg
+  class={`nipao-wordmark ${className}`.trim()}
+  viewBox="0 0 82 32"
+  width="54"
+  height="21"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-hidden="true"
+>
+  <!-- n: architectural vertical stem + tangent circular arch -->
+  <path
+    d="M3.75 9.3V24.7"
+    stroke="currentColor"
+    stroke-width="3.4"
+    stroke-linecap="butt"
+  />
+  <path
+    d="M3.75 17A6.25 6.25 0 0 1 16.25 17V24.7"
+    stroke="currentColor"
+    stroke-width="3.4"
+    stroke-linecap="butt"
+  />
+
+  <!-- i: clean vertical stem + signature geometric dot -->
+  <path
+    d="M22.35 9.3V24.7"
+    stroke="currentColor"
+    stroke-width="3.4"
+    stroke-linecap="butt"
+  />
+  <circle class="nipao-wordmark-dot" cx="22.35" cy="4.1" r="2.05" fill="currentColor" />
+
+  <!-- p: descender stem + tangent circular bowl -->
+  <path
+    d="M28.45 9.3V30.6"
+    stroke="currentColor"
+    stroke-width="3.4"
+    stroke-linecap="butt"
+  />
+  <circle cx="34.7" cy="17" r="6.25" stroke="currentColor" stroke-width="3.4" />
+
+  <!-- a: single-storey circular bowl + tangent right stem -->
+  <circle cx="52.85" cy="17" r="6.25" stroke="currentColor" stroke-width="3.4" />
+  <path
+    d="M59.1 9.3V24.7"
+    stroke="currentColor"
+    stroke-width="3.4"
+    stroke-linecap="butt"
+  />
+
+  <!-- o: pure geometric ring -->
+  <circle cx="71.25" cy="17" r="6.25" stroke="currentColor" stroke-width="3.4" />
+</svg>

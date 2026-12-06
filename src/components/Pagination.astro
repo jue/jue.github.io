@@ -1,0 +1,120 @@
+---
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  basePath?: string;
+  firstPageUrl?: string;
+}
+
+const {
+  currentPage,
+  totalPages,
+  basePath = '/page',
+  firstPageUrl = '/',
+} = Astro.props;
+
+function getPageUrl(page: number): string {
+  return page <= 1 ? firstPageUrl : `${basePath}/${page}/`;
+}
+
+type PageToken = number | 'ellipsis';
+
+function getPageTokens(current: number, total: number): PageToken[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  const pages = new Set<number>([1, total, current]);
+  if (current <= 3) {
+    pages.add(2);
+    pages.add(3);
+    pages.add(4);
+  } else if (current >= total - 2) {
+    pages.add(total - 3);
+    pages.add(total - 2);
+    pages.add(total - 1);
+  } else {
+    pages.add(current - 1);
+    pages.add(current + 1);
+  }
+
+  const sorted = Array.from(pages)
+    .filter((p) => p >= 1 && p <= total)
+    .sort((a, b) => a - b);
+
+  const tokens: PageToken[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+      tokens.push('ellipsis');
+    }
+    tokens.push(sorted[i]);
+  }
+  return tokens;
+}
+
+const prevUrl = currentPage > 1 ? getPageUrl(currentPage - 1) : null;
+const nextUrl = currentPage < totalPages ? getPageUrl(currentPage + 1) : null;
+const tokens = getPageTokens(currentPage, totalPages);
+---
+
+{totalPages > 1 && (
+  <nav class="blog-pagination reveal reveal-d3" aria-label="文章分页">
+    {prevUrl ? (
+      <a href={prevUrl} class="blog-page-btn blog-page-nav" rel="prev">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="m12 19-7-7 7-7"></path>
+        </svg>
+        <span>上一页</span>
+      </a>
+    ) : (
+      <span class="blog-page-btn blog-page-nav is-disabled" aria-disabled="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="m12 19-7-7 7-7"></path>
+        </svg>
+        <span>上一页</span>
+      </span>
+    )}
+
+    <ol class="blog-page-numbers tabular">
+      {tokens.map((token) => (
+        <li>
+          {token === 'ellipsis' ? (
+            <span class="blog-page-ellipsis" aria-hidden="true">…</span>
+          ) : token === currentPage ? (
+            <span class="blog-page-num is-current" aria-current="page">
+              {token}
+            </span>
+          ) : (
+            <a
+              href={getPageUrl(token)}
+              class="blog-page-num"
+              aria-label={`第 ${token} 页`}
+            >
+              {token}
+            </a>
+          )}
+        </li>
+      ))}
+    </ol>
+
+    {nextUrl ? (
+      <a href={nextUrl} class="blog-page-btn blog-page-nav" rel="next">
+        <span>下一页</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
+        </svg>
+      </a>
+    ) : (
+      <span class="blog-page-btn blog-page-nav is-disabled" aria-disabled="true">
+        <span>下一页</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
+        </svg>
+      </span>
+    )}
+  </nav>
+)}

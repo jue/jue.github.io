@@ -1,0 +1,40 @@
+---
+import type { GetStaticPathsOptions, Page } from 'astro';
+import { SITE } from '../../config';
+import BlogListPage from '../../components/BlogListPage.astro';
+import {
+  getAllPosts,
+  getCategories,
+  type BlogPost,
+  type CategoryInfo,
+} from '../../lib/posts';
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const allPosts = await getAllPosts();
+  const categories = getCategories(allPosts);
+
+  return paginate(allPosts, {
+    pageSize: SITE.postsPerPage,
+    props: {
+      categories,
+      totalCount: allPosts.length,
+    },
+  }).filter((entry) => entry.props.page.currentPage > 1);
+}
+
+interface Props {
+  page: Page<BlogPost>;
+  categories: CategoryInfo[];
+  totalCount: number;
+}
+
+const { page, categories, totalCount } = Astro.props;
+---
+
+<BlogListPage
+  posts={page.data}
+  categories={categories}
+  totalCount={totalCount}
+  currentPage={page.currentPage}
+  totalPages={page.lastPage}
+/>

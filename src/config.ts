@@ -7,6 +7,7 @@ export const SITE = {
   githubUser: 'jue',
   githubRepo: 'jue/jue.github.io',
   lang: 'zh-CN',
+  postsPerPage: 10,
   verification: {
     bing: '9B58387904FD6F8AF0E775C590906D37',
     baidu: 'codeva-TWwKHGS8ix',

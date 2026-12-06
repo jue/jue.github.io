@@ -1,6 +1,8 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, getAllPosts, getCategories } from '../../lib/posts';
+import { SITE } from '../../config';
+import HomeLayout from '../../layouts/HomeLayout.astro';
+import '../../styles/blog.css';
+import { formatDate, formatShortDate, getAllPosts, getCategories } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -19,59 +21,92 @@ export async function getStaticPaths() {
 const { category, categories, totalCount, posts } = Astro.props;
 ---
 
-<BaseLayout title={category.name} description={`分类「${category.name}」下的全部文章`}>
-  <div class="wrap">
-    <section class="masthead">
-      <h1>{category.name}</h1>
-      <p class="masthead-desc tabular">共 {posts.length} 篇文章</p>
+<HomeLayout
+  title={`${category.name} · ${SITE.title}`}
+  description={`分类「${category.name}」下的全部文章`}
+  showFooter={true}
+>
+  <div class="home-col blog-page">
+    <section class="blog-masthead reveal">
+      <div class="blog-masthead-head">
+        <h1 class="blog-masthead-title">{category.name}</h1>
+        <span class="blog-masthead-sub">分类 · 共 {posts.length} 篇文章</span>
+      </div>
+      <p class="blog-masthead-desc">
+        浏览「{category.name}」分类下的全部技术笔记与分享。
+      </p>
     </section>
 
-    <nav class="category-tabs" aria-label="文章分类">
-      <a href="/" class="category-tab">
+    <nav class="blog-tabs reveal reveal-d1" aria-label="文章分类">
+      <a href="/" class="blog-tab">
         <span>全部</span>
-        <span class="tab-count">{totalCount}</span>
+        <span class="blog-tab-count">{totalCount}</span>
       </a>
       {categories.map((cat) => (
         <a
           href={`/category/${cat.slug}/`}
-          class="category-tab"
+          class="blog-tab"
           aria-current={cat.slug === category.slug ? 'page' : undefined}
         >
           <span>{cat.name}</span>
-          <span class="tab-count">{cat.count}</span>
+          <span class="blog-tab-count">{cat.count}</span>
         </a>
       ))}
     </nav>
 
-    <ol class="post-list">
-      {posts.map((post) => (
-        <li class="post-item">
-          <article class={`post-item-inner ${post.data.cover ? '' : 'no-thumb'}`}>
-            <div>
-              <h2 class="post-item-title">
-                <a href={`/posts/${post.data.slug}/`}>{post.data.title}</a>
-              </h2>
-              {post.data.excerpt && <p class="post-item-excerpt">{post.data.excerpt}</p>}
-              <div class="post-meta">
-                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-                <span class="meta-sep" aria-hidden="true">·</span>
-                <span>{post.data.readingMinutes} 分钟阅读</span>
-              </div>
-            </div>
-            {post.data.cover && (
-              <a href={`/posts/${post.data.slug}/`} class="post-thumb-link" tabindex="-1">
+    <ol class="blog-list reveal reveal-d2">
+      {posts.map((post, index) => (
+        <li class="blog-item">
+          <article class="blog-row">
+            <a href={`/posts/${post.data.slug}/`} class="blog-thumb" tabindex="-1" aria-hidden="true">
+              {post.data.cover ? (
                 <img
                   src={post.data.cover}
                   alt={post.data.title}
-                  class="post-thumb"
-                  loading="lazy"
+                  loading={index < 3 ? 'eager' : 'lazy'}
                   decoding="async"
                 />
-              </a>
-            )}
+              ) : (
+                <div class="blog-thumb-fallback">
+                  <span>{formatShortDate(post.data.date)}</span>
+                </div>
+              )}
+            </a>
+
+            <div class="blog-row-content">
+              <h2 class="blog-row-title">
+                <a href={`/posts/${post.data.slug}/`}>{post.data.title}</a>
+              </h2>
+              {post.data.excerpt && <p class="blog-row-excerpt">{post.data.excerpt}</p>}
+              <div class="blog-row-meta">
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                <span class="blog-meta-sep" aria-hidden="true">·</span>
+                <span>{post.data.readingMinutes} 分钟阅读</span>
+              </div>
+            </div>
+
+            <a
+              href={`/posts/${post.data.slug}/`}
+              class="blog-arrow"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <span class="writing-arrow-mask">
+                <span class="writing-arrow-track">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                  </svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </a>
           </article>
         </li>
       ))}
     </ol>
   </div>
-</BaseLayout>
+</HomeLayout>

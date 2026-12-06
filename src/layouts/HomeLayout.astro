@@ -1,0 +1,354 @@
+---
+import { SITE } from '../config';
+import NipaoWordmark from '../components/NipaoWordmark.astro';
+import { HOME_CONNECT } from '../data/home';
+import '../styles/home.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  showProgress?: boolean;
+  showFooter?: boolean;
+  prevUrl?: string;
+  nextUrl?: string;
+  article?: {
+    publishedTime: string;
+    modifiedTime: string;
+    category: string;
+  };
+}
+
+const {
+  title = SITE.fullTitle,
+  description = SITE.description,
+  image,
+  showProgress = false,
+  showFooter = false,
+  prevUrl,
+  nextUrl,
+  article,
+} = Astro.props;
+
+const currentYear = new Date().getFullYear();
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
+const ogImage = image ? new URL(image, SITE.url).href : `${SITE.url}/logo.svg`;
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <meta name="msvalidate.01" content={SITE.verification.bing} />
+    <meta name="baidu-site-verification" content={SITE.verification.baidu} />
+    <link rel="canonical" href={canonicalUrl} />
+    {prevUrl && <link rel="prev" href={new URL(prevUrl, SITE.url).href} />}
+    {nextUrl && <link rel="next" href={new URL(nextUrl, SITE.url).href} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.fullTitle} href="/rss.xml" />
+    <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin />
+
+    <meta property="og:site_name" content={SITE.fullTitle} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    {article && (
+      <>
+        <meta property="article:published_time" content={article.publishedTime} />
+        <meta property="article:modified_time" content={article.modifiedTime} />
+        <meta property="article:section" content={article.category} />
+      </>
+    )}
+
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem('nipao-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'light' || stored === 'dark' ? stored : prefersDark ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    {showProgress && (
+      <div class="reading-progress-track" aria-hidden="true">
+        <div class="reading-progress-fill" id="reading-progress"></div>
+      </div>
+    )}
+
+    <header class="home-header" id="site-header">
+      <div class="home-col home-header-inner">
+        <a href="/" class="home-brand" aria-label={`nipao · ${SITE.fullTitle}`}>
+          <NipaoWordmark />
+        </a>
+
+        <div class="home-header-actions">
+          <button
+            type="button"
+            class="home-icon-btn"
+            id="search-trigger"
+            aria-label="搜索文章"
+            title="搜索文章 (⌘K)"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="home-theme-btn"
+            id="theme-toggle"
+            aria-label="切换明暗主题"
+            title="切换明暗主题"
+          >
+            <span class="home-theme-glyph home-theme-glyph--sun" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+            </span>
+            <span class="home-theme-glyph home-theme-glyph--moon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <slot />
+    </main>
+
+    {showFooter && (
+      <footer class="home-col home-footer" id="connect">
+        <div class="footer-elsewhere">
+          <div class="footer-elsewhere-copy">
+            <h2 class="home-section-title">Elsewhere</h2>
+            <p class="footer-prompt">{HOME_CONNECT.prompt}</p>
+          </div>
+
+          <div class="footer-socials" aria-label="社交与外部链接">
+            {HOME_CONNECT.links.map((item) => (
+              <a
+                href={item.href}
+                class="social-circle"
+                aria-label={item.label}
+                title={item.label}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+              >
+                {item.id === 'lab' && (
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                    <path d="M2 12h20"></path>
+                  </svg>
+                )}
+                {item.id === 'github' && (
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+                    <path d="M9 18c-4.51 2-5-2-7-2"></path>
+                  </svg>
+                )}
+                {item.id === 'issues' && (
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <circle cx="12" cy="12" r="2"></circle>
+                  </svg>
+                )}
+                {item.id === 'x' && (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                  </svg>
+                )}
+                {item.id === 'rss' && (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 11a9 9 0 0 1 9 9"></path>
+                    <path d="M4 4a16 16 0 0 1 16 16"></path>
+                    <circle cx="5" cy="19" r="1"></circle>
+                  </svg>
+                )}
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div class="footer-colophon">
+          <span class="tabular">© {currentYear} {SITE.title} · {SITE.author} · {HOME_CONNECT.colophon}</span>
+          <div class="footer-colophon-links">
+            <a href="/">文章</a>
+            <a href="/archive/">归档</a>
+            <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
+              GitHub Issues
+            </a>
+            <a href="/rss.xml">RSS</a>
+          </div>
+        </div>
+      </footer>
+    )}
+
+    <dialog class="home-search-dialog" id="search-dialog" aria-label="站内搜索">
+      <div class="home-search-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          class="home-search-input"
+          placeholder="搜索标题、分类或正文关键词..."
+          autocomplete="off"
+        />
+        <button type="button" class="home-search-close" id="search-close">ESC</button>
+      </div>
+      <ul class="home-search-results" id="search-results" role="listbox"></ul>
+    </dialog>
+
+    <script is:inline>
+      (() => {
+        const header = document.getElementById('site-header');
+        const onScroll = () => {
+          if (header) header.dataset.scrolled = window.scrollY > 8 ? 'true' : 'false';
+        };
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        const themeBtn = document.getElementById('theme-toggle');
+        themeBtn?.addEventListener('click', () => {
+          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          const apply = () => {
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('nipao-theme', next);
+          };
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!reduced && typeof document.startViewTransition === 'function') {
+            document.startViewTransition(apply);
+          } else {
+            apply();
+          }
+        });
+
+        const dialog = document.getElementById('search-dialog');
+        const trigger = document.getElementById('search-trigger');
+        const closeBtn = document.getElementById('search-close');
+        const input = document.getElementById('search-input');
+        const resultsEl = document.getElementById('search-results');
+
+        let searchData = null;
+        let activeIndex = -1;
+
+        async function loadIndex() {
+          if (searchData) return searchData;
+          try {
+            const res = await fetch('/search-index.json');
+            searchData = await res.json();
+          } catch {
+            searchData = [];
+          }
+          return searchData;
+        }
+
+        function escapeHtml(str) {
+          return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        function renderResults(items, query) {
+          activeIndex = -1;
+          if (!items.length) {
+            resultsEl.innerHTML = `<li class="home-search-status">${query ? '没有找到匹配的文章' : '输入关键词搜索文章'}</li>`;
+            return;
+          }
+          resultsEl.innerHTML = items
+            .slice(0, 12)
+            .map(
+              (item, idx) =>
+                `<li role="option"><a href="${item.url}" class="home-search-link" data-idx="${idx}"><div class="home-search-title">${escapeHtml(item.title)}</div><div class="home-search-meta">${escapeHtml(item.date)} · ${escapeHtml(item.category)} · ${item.readingMinutes} 分钟阅读</div></a></li>`
+            )
+            .join('');
+        }
+
+        async function openSearch() {
+          if (!dialog || !input) return;
+          dialog.showModal();
+          input.value = '';
+          const data = await loadIndex();
+          renderResults(data.slice(0, 6), '');
+          requestAnimationFrame(() => input.focus());
+        }
+
+        function updateSelection(nextIdx) {
+          const links = resultsEl.querySelectorAll('.home-search-link');
+          if (!links.length) return;
+          activeIndex = (nextIdx + links.length) % links.length;
+          links.forEach((el, idx) => {
+            el.setAttribute('aria-selected', idx === activeIndex ? 'true' : 'false');
+            if (idx === activeIndex) el.scrollIntoView({ block: 'nearest' });
+          });
+        }
+
+        trigger?.addEventListener('click', openSearch);
+        closeBtn?.addEventListener('click', () => dialog?.close());
+        dialog?.addEventListener('click', (e) => {
+          if (e.target === dialog) dialog.close();
+        });
+
+        input?.addEventListener('input', async () => {
+          const q = input.value.trim().toLowerCase();
+          const data = await loadIndex();
+          if (!q) {
+            renderResults(data.slice(0, 6), '');
+            return;
+          }
+          const terms = q.split(/\s+/).filter(Boolean);
+          const matched = data.filter((item) => {
+            const hay = `${item.title} ${item.category} ${item.excerpt} ${item.body}`.toLowerCase();
+            return terms.every((t) => hay.includes(t));
+          });
+          renderResults(matched, q);
+        });
+
+        input?.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            updateSelection(activeIndex + 1);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            updateSelection(activeIndex - 1);
+          } else if (e.key === 'Enter' && activeIndex >= 0) {
+            const links = resultsEl.querySelectorAll('.home-search-link');
+            if (links[activeIndex]) {
+              e.preventDefault();
+              window.location.href = links[activeIndex].getAttribute('href');
+            }
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (dialog?.open) dialog.close();
+            else openSearch();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

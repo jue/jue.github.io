@@ -1,7 +1,8 @@
 ---
 import { render } from 'astro:content';
 import { marked } from 'marked';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config';
+import HomeLayout from '../../layouts/HomeLayout.astro';
 import '../../styles/prose.css';
 import { formatDate, getAllPosts, getCommentsForIssue } from '../../lib/posts';
 
@@ -30,118 +31,175 @@ const renderedComments = await Promise.all(
 );
 ---
 
-<BaseLayout
-  title={post.data.title}
+<HomeLayout
+  title={`${post.data.title} · ${SITE.title}`}
   description={post.data.excerpt || post.data.title}
   image={post.data.cover || undefined}
-  wide={tocHeadings.length > 0}
   showProgress={true}
+  showFooter={true}
   article={{
     publishedTime: post.data.date.toISOString(),
     modifiedTime: post.data.updated.toISOString(),
     category: post.data.category,
   }}
 >
-  <div class={tocHeadings.length > 0 ? 'wrap-wide' : 'wrap'}>
-    <a href="/" class="article-back">← 返回文章列表</a>
-
-    <header class="article-header">
-      <h1 class="article-title">{post.data.title}</h1>
-      <div class="post-meta">
-        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-        <span class="meta-sep" aria-hidden="true">·</span>
-        <a href={`/category/${post.data.categorySlug}/`} class="meta-cat">
-          {post.data.category}
-        </a>
-        <span class="meta-sep" aria-hidden="true">·</span>
-        <span>{post.data.readingMinutes} 分钟阅读</span>
-        <span class="meta-sep" aria-hidden="true">·</span>
-        <a href={post.data.issueUrl} target="_blank" rel="noopener noreferrer" class="meta-cat">
-          Issue #{post.data.issueNumber}
+  <div class="article-wrap">
+    <div class="home-col reveal">
+      <div class="article-back-row">
+        <a href="/" class="article-back">
+          <span class="article-back-mask" aria-hidden="true">
+            <span class="article-back-track">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5"></path>
+                <path d="m12 19-7-7 7-7"></path>
+              </svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5"></path>
+                <path d="m12 19-7-7 7-7"></path>
+              </svg>
+            </span>
+          </span>
+          <span>返回文章列表</span>
         </a>
       </div>
-    </header>
 
-    <div class={`article-layout ${tocHeadings.length > 0 ? '' : 'no-toc'}`}>
-      <div class="article-body">
+      <header class="article-header">
+        <div class="article-meta">
+          <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+          <span class="article-meta-sep" aria-hidden="true">·</span>
+          <a href={`/category/${post.data.categorySlug}/`} class="article-meta-link">
+            {post.data.category}
+          </a>
+          <span class="article-meta-sep" aria-hidden="true">·</span>
+          <span>{post.data.readingMinutes} 分钟阅读</span>
+          <span class="article-meta-sep" aria-hidden="true">·</span>
+          <a
+            href={post.data.issueUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="article-meta-link"
+          >
+            Issue #{post.data.issueNumber}
+          </a>
+        </div>
+
+        <h1 class="article-title">{post.data.title}</h1>
+      </header>
+    </div>
+
+    <div class="article-stage">
+      <div class="home-col">
         <article class="prose" id="article-prose">
           <Content />
         </article>
-
-        {(prevPost || nextPost) && (
-          <nav class="post-nav" aria-label="相邻文章">
-            <div>
-              {prevPost && (
-                <a href={`/posts/${prevPost.data.slug}/`} class="post-nav-link prev">
-                  <span class="post-nav-dir">← 上一篇</span>
-                  <span class="post-nav-title">{prevPost.data.title}</span>
-                </a>
-              )}
-            </div>
-            <div>
-              {nextPost && (
-                <a href={`/posts/${nextPost.data.slug}/`} class="post-nav-link next">
-                  <span class="post-nav-dir">下一篇 →</span>
-                  <span class="post-nav-title">{nextPost.data.title}</span>
-                </a>
-              )}
-            </div>
-          </nav>
-        )}
-
-        <section class="comments-section" aria-label="评论讨论">
-          <div class="comments-head">
-            <h2>评论{renderedComments.length > 0 ? ` (${renderedComments.length})` : ''}</h2>
-            <a
-              href={`${post.data.issueUrl}#new_comment_field`}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="primary-btn"
-            >
-              前往 GitHub 参与讨论
-            </a>
-          </div>
-
-          {renderedComments.length > 0 ? (
-            <ol class="comment-list">
-              {renderedComments.map((c) => (
-                <li class="comment-item">
-                  <div class="comment-meta">
-                    {c.avatarUrl && (
-                      <img src={c.avatarUrl} alt="" width="24" height="24" class="comment-avatar" loading="lazy" />
-                    )}
-                    <a href={c.authorUrl} target="_blank" rel="noopener noreferrer" class="comment-author">
-                      {c.author}
-                    </a>
-                    <span class="meta-sep" aria-hidden="true">·</span>
-                    <a href={c.htmlUrl} target="_blank" rel="noopener noreferrer" class="comment-date">
-                      {formatDate(c.createdAt)}
-                    </a>
-                  </div>
-                  <div class="comment-body" set:html={c.html} />
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p class="comments-empty">暂无评论，欢迎前往 GitHub Issue 留言交流。</p>
-          )}
-        </section>
       </div>
 
       {tocHeadings.length > 0 && (
-        <aside class="article-toc" aria-label="文章目录">
-          <p class="toc-title">目录</p>
-          <ul class="toc-list" id="toc-list">
-            {tocHeadings.map((h) => (
-              <li class={h.depth === 3 ? 'toc-item-h3' : ''}>
-                <a href={`#${h.slug}`} class="toc-link" data-toc-slug={h.slug}>
-                  {h.text}
-                </a>
-              </li>
-            ))}
-          </ul>
+        <aside class="article-toc-rail" aria-label="文章目录">
+          <nav class="article-toc">
+            <p class="toc-title">目录</p>
+            <ul class="toc-list" id="toc-list">
+              {tocHeadings.map((h) => (
+                <li class={h.depth === 3 ? 'toc-item-h3' : ''}>
+                  <a href={`#${h.slug}`} class="toc-link" data-toc-slug={h.slug}>
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </aside>
       )}
+    </div>
+
+    <div class="home-col">
+      {(prevPost || nextPost) && (
+        <nav class="article-post-nav" aria-label="相邻文章">
+          <div>
+            {prevPost && (
+              <a href={`/posts/${prevPost.data.slug}/`} class="article-post-nav-link">
+                <span class="article-post-nav-dir">← 上一篇</span>
+                <span class="article-post-nav-title">{prevPost.data.title}</span>
+              </a>
+            )}
+          </div>
+          <div>
+            {nextPost && (
+              <a
+                href={`/posts/${nextPost.data.slug}/`}
+                class="article-post-nav-link article-post-nav-link--next"
+              >
+                <span class="article-post-nav-dir">下一篇 →</span>
+                <span class="article-post-nav-title">{nextPost.data.title}</span>
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
+
+      <section class="article-comments" aria-label="评论讨论">
+        <div class="article-comments-head">
+          <div class="article-comments-heading">
+            <h2 class="article-comments-title">Comments</h2>
+            <span class="article-comments-count">
+              {renderedComments.length > 0 ? `评论 · ${renderedComments.length}` : '评论'}
+            </span>
+          </div>
+          <a
+            href={`${post.data.issueUrl}#new_comment_field`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="article-discuss-btn"
+          >
+            <span>前往 GitHub 参与讨论</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7"></path>
+              <path d="M7 7h10v10"></path>
+            </svg>
+          </a>
+        </div>
+
+        {renderedComments.length > 0 ? (
+          <ol class="article-comment-list">
+            {renderedComments.map((c) => (
+              <li class="article-comment-item">
+                <div class="article-comment-meta">
+                  {c.avatarUrl && (
+                    <img
+                      src={c.avatarUrl}
+                      alt=""
+                      width="24"
+                      height="24"
+                      class="article-comment-avatar"
+                      loading="lazy"
+                    />
+                  )}
+                  <a
+                    href={c.authorUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="article-comment-author"
+                  >
+                    {c.author}
+                  </a>
+                  <span class="article-meta-sep" aria-hidden="true">·</span>
+                  <a
+                    href={c.htmlUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="article-comment-date"
+                  >
+                    {formatDate(c.createdAt)}
+                  </a>
+                </div>
+                <div class="article-comment-body" set:html={c.html} />
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p class="article-comments-empty">暂无评论，欢迎前往 GitHub Issue 留言交流。</p>
+        )}
+      </section>
     </div>
   </div>
 
@@ -151,7 +209,7 @@ const renderedComments = await Promise.all(
 
   <script is:inline>
     (() => {
-      // Reading progress bar
+      // 1px Reading progress bar
       const bar = document.getElementById('reading-progress');
       const updateProgress = () => {
         if (!bar) return;
@@ -172,7 +230,7 @@ const renderedComments = await Promise.all(
           wrap.appendChild(table);
         });
 
-        // Add copy button to code blocks
+        // Add copy button to Shiki code blocks
         prose.querySelectorAll('pre.astro-code').forEach((pre) => {
           const wrap = document.createElement('div');
           wrap.className = 'code-block-wrap';
@@ -247,4 +305,4 @@ const renderedComments = await Promise.all(
       }
     })();
   </script>
-</BaseLayout>
+</HomeLayout>

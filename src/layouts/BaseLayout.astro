@@ -28,7 +28,11 @@ const pageTitle = title ? `${title} · ${SITE.title}` : SITE.fullTitle;
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
 const ogImage = image ? new URL(image, SITE.url).href : `${SITE.url}/logo.svg`;
 const pathname = Astro.url.pathname;
-const isHome = pathname === '/' || pathname === '';
+const isArticles =
+  pathname === '/' ||
+  pathname === '' ||
+  pathname.startsWith('/posts/') ||
+  pathname.startsWith('/category/');
 const isArchive = pathname.startsWith('/archive');
 ---
 
@@ -43,7 +47,9 @@ const isArchive = pathname.startsWith('/archive');
     <meta name="msvalidate.01" content={SITE.verification.bing} />
     <meta name="baidu-site-verification" content={SITE.verification.baidu} />
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title={SITE.fullTitle} href="/rss.xml" />
 
     <meta property="og:site_name" content={SITE.fullTitle} />
@@ -63,13 +69,6 @@ const isArchive = pathname.startsWith('/archive');
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
 
     <script is:inline>
       (() => {
@@ -92,7 +91,7 @@ const isArchive = pathname.startsWith('/archive');
 
         <nav class="header-nav" aria-label="主导航">
           <div class="nav-links">
-            <a href="/" class="nav-link" aria-current={isHome ? 'page' : undefined}>文章</a>
+            <a href="/" class="nav-link" aria-current={isArticles ? 'page' : undefined}>文章</a>
             <a href="/archive/" class="nav-link" aria-current={isArchive ? 'page' : undefined}>归档</a>
             {SITE.externalLinks.map((item) => (
               <a
@@ -150,10 +149,11 @@ const isArchive = pathname.startsWith('/archive');
       <div class={wide ? 'wrap-wide footer-inner' : 'wrap footer-inner'}>
         <span class="tabular">© {new Date().getFullYear()} {SITE.title} · {SITE.author}</span>
         <div class="footer-links">
+          <a href="/">文章</a>
+          <a href="/archive/">归档</a>
           <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
             GitHub Issues
           </a>
-          <a href="/archive/">归档</a>
           <a href="/rss.xml">RSS</a>
         </div>
       </div>

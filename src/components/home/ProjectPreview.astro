@@ -1,0 +1,96 @@
+---
+import type { ProjectPreviewKind } from '../../data/home';
+
+interface Props {
+  kind: ProjectPreviewKind;
+  domain: string;
+}
+
+const { kind, domain } = Astro.props;
+---
+
+{kind === 'image-host' && (
+  <div class="preview-frame" aria-hidden="true">
+    <div class="preview-top-bar">
+      <span>IMG / HOST</span>
+      <span class="preview-dot"></span>
+    </div>
+    <div class="preview-img-canvas">
+      <svg viewBox="0 0 220 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="164" cy="30" r="10" fill="currentColor" opacity="0.14" />
+        <path d="M0 110L62 46L108 86L146 56L220 110H0Z" fill="currentColor" opacity="0.16" />
+        <path d="M0 110L86 64L138 96L178 72L220 110H0Z" fill="currentColor" opacity="0.28" />
+      </svg>
+    </div>
+    <div class="preview-url-bar">
+      <span>{domain}/p/01.webp</span>
+      <span>200</span>
+    </div>
+  </div>
+)}
+
+{kind === 'markpage' && (
+  <div class="preview-frame" aria-hidden="true">
+    <div class="preview-top-bar">
+      <span>MARKPAGE</span>
+      <span>MD</span>
+    </div>
+    <div class="preview-split">
+      <div class="preview-md-pane">
+        <div class="preview-line preview-line--w65"></div>
+        <div class="preview-line preview-line--w90"></div>
+        <div class="preview-line preview-line--w80"></div>
+        <div class="preview-line preview-line--w50"></div>
+        <div class="preview-line preview-line--w80"></div>
+      </div>
+      <div class="preview-doc-pane">
+        <div class="preview-line preview-line--ink"></div>
+        <div class="preview-line preview-line--doc preview-line--w90"></div>
+        <div class="preview-line preview-line--doc preview-line--w80"></div>
+        <div class="preview-line preview-line--doc preview-line--w65"></div>
+      </div>
+    </div>
+  </div>
+)}
+
+{kind === 'edumail' && (
+  <div class="preview-mail-wrap" aria-hidden="true">
+    <div class="preview-pill-dock">
+      <span class="preview-dock-cell preview-dock-cell--active">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+        </svg>
+      </span>
+      <span class="preview-dock-cell">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+          <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+        </svg>
+      </span>
+      <span class="preview-dock-cell">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+          <path d="M2 12h20"></path>
+        </svg>
+      </span>
+      <span class="preview-dock-cell">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"></path>
+        </svg>
+      </span>
+    </div>
+    <span class="preview-mail-addr">@jue.edu.ci</span>
+  </div>
+)}
+
+{kind === 'ra2web' && (
+  <div class="preview-ra2-wrap" aria-hidden="true">
+    <span class="preview-ra2-axis"></span>
+    <span class="preview-ra2-axis-h"></span>
+    <span class="preview-ra2-kicker">BROWSER EDITION</span>
+    <span class="preview-ra2-title">RA2 Web.</span>
+    <span class="preview-ra2-sub">{domain}</span>
+  </div>
+)}
