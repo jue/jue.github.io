@@ -33,7 +33,6 @@ export const SITE = {
   locale: 'en_US',
   postsPerPage: 10,
   sameAs: [
-    'https://www.xiangjianfeng.com',
     'https://www.nipao.com/zh/',
     'https://github.com/jue',
     'https://x.com/nipao',

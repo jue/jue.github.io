@@ -34,7 +34,7 @@ export function buildPersonJsonLd(lang: SiteLang = 'en') {
     '@id': `${SITE.url}/#person`,
     name: HOME_IDENTITY.name[lang],
     alternateName: ['项剑锋', '项码士', 'Xiang Jianfeng', 'XiangCodes', 'Jue'],
-    url: 'https://www.xiangjianfeng.com',
+    url: toAbsoluteUrl(localizePath('/about/', lang)),
     image: toAbsoluteUrl('/avatar.jpg'),
     jobTitle: 'Full-Stack Developer & Tech Lead',
     workLocation: [

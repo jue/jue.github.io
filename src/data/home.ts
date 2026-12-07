@@ -39,7 +39,6 @@ export interface FocusArea {
 }
 
 export type ConnectLinkId =
-  | 'personal'
   | 'lab'
   | 'github'
   | 'issues'
@@ -108,7 +107,6 @@ export const HOME_IDENTITY = {
       '這裏記錄我的全棧系統架構思考、雲端自託管實踐與 AI 編程工作流。所有文章由 GitHub Issues 驅動。',
     ],
   },
-  personalUrl: 'https://www.xiangjianfeng.com',
   labUrl: 'https://www.nipao.com/',
   labUrlEn: 'https://www.nipao.com/',
   labUrlZh: 'https://www.nipao.com/zh/',
@@ -384,16 +382,6 @@ export const HOME_CONNECT = {
     'zh-HK': '保持好奇，持續探索',
   } as TrilingualText,
   links: [
-    {
-      id: 'personal',
-      label: {
-        en: 'Personal Site (xiangjianfeng.com)',
-        'zh-CN': '个人主页 xiangjianfeng.com',
-        'zh-HK': '個人主頁 xiangjianfeng.com',
-      },
-      href: 'https://www.xiangjianfeng.com',
-      external: true,
-    },
     {
       id: 'lab',
       label: {
