@@ -2,12 +2,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+import { generateAllOgImages } from './generate-og.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'jue/jue.github.io';
 const [OWNER, REPO_NAME] = REPO.split('/');
 const AUTHOR = process.env.BLOG_AUTHOR || OWNER;
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
-const SITE_URL = process.env.SITE_URL || 'https://blog.nipao.com';
+const SITE_URL = process.env.SITE_URL || 'https://www.nipao.com';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const POSTS_DIR = path.join(ROOT_DIR, 'src/content/posts');
@@ -558,11 +559,12 @@ function generateReadme(posts) {
   }
 
   const lines = [
-    '# NIPAO 博客',
+    '# NIPAO · 灵感实验室与技术博客',
     '',
-    '项剑锋（项码士）的技术笔记、工具分享与折腾记录。由 GitHub Issues 驱动，静态构建部署于腾讯云 EdgeOne Pages。',
+    '项剑锋（项码士）的独立项目实验室、技术笔记、工具分享与折腾记录。博客文章由 GitHub Issues 驱动，静态构建部署于腾讯云 EdgeOne Pages。',
     '',
-    `- 在线访问：${SITE_URL}`,
+    `- 实验室首页：${SITE_URL}`,
+    `- 博客首页：${SITE_URL}/blog/`,
     `- 写作入口：[GitHub Issues](https://github.com/${OWNER}/${REPO_NAME}/issues)`,
     `- RSS 订阅：${SITE_URL}/rss.xml`,
     '',
@@ -696,6 +698,7 @@ async function main() {
   await fs.writeFile(SLUG_MAP_FILE, `${JSON.stringify(sortedSlugMap, null, 2)}\n`, 'utf8');
   await fs.writeFile(COMMENTS_FILE, `${JSON.stringify(commentsByIssue, null, 2)}\n`, 'utf8');
   await fs.writeFile(README_FILE, generateReadme(syncedMeta), 'utf8');
+  await generateAllOgImages();
 
   console.log(
     `Done. Synced ${syncedMeta.length} posts, ${Object.keys(commentsByIssue).length} comment threads, and ${imageLocalizer.usedFiles.size} localized GitHub images.`

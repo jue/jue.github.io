@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync-issues.mjs",
+    "seo:og": "node scripts/generate-og.mjs",
     "seo:ping": "node scripts/ping-search-engines.mjs",
     "dev": "astro dev --host",
     "build": "astro build",

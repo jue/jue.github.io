@@ -1,11 +1,15 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { render } from 'astro:content';
 import { marked } from 'marked';
+import sharp from 'sharp';
 import { SITE } from '../../config';
 import HomeLayout from '../../layouts/HomeLayout.astro';
-import { detectContentLang, localizePath, UI } from '../../lib/i18n';
+import { detectContentLang, localizePath, UI, type SiteLang } from '../../lib/i18n';
 import '../../styles/prose.css';
 import {
+  extractPostKeywords,
   formatDate,
   getAllPosts,
   getCommentsForIssue,
@@ -38,25 +42,36 @@ const comments = getCommentsForIssue(post.data.issueNumber);
 
 const cleanTitle = stripMarkdownTitle(post.data.title);
 const contentLang = detectContentLang(cleanTitle);
+const copy = UI[contentLang];
 const canonicalUrl = toAbsoluteUrl(`/posts/${post.data.slug}/`);
-const ogImage = post.data.cover
-  ? toAbsoluteUrl(post.data.cover)
-  : toAbsoluteUrl(SITE.defaultOgImage);
+const keywords = extractPostKeywords(post);
+
+const generatedOgRelPath = `/images/og/${post.data.slug}.png`;
+const generatedOgDiskPath = path.resolve(process.cwd(), 'public', `images/og/${post.data.slug}.png`);
+const hasGeneratedOg = fs.existsSync(generatedOgDiskPath);
+
+const resolvedImagePath = post.data.cover
+  ? post.data.cover
+  : hasGeneratedOg
+    ? generatedOgRelPath
+    : undefined;
+
+let resolvedImageWidth: number | undefined = !post.data.cover ? 1200 : undefined;
+let resolvedImageHeight: number | undefined = !post.data.cover ? 630 : undefined;
+
+if (post.data.cover && post.data.cover.startsWith('/')) {
+  try {
+    const meta = await sharp(path.resolve(process.cwd(), 'public', post.data.cover.slice(1))).metadata();
+    resolvedImageWidth = meta.width;
+    resolvedImageHeight = meta.height;
+  } catch {
+    // Keep undefined if cover file metadata cannot be read
+  }
+}
+
+const ogImage = toAbsoluteUrl(resolvedImagePath || SITE.defaultOgImage);
 const showUpdated =
   post.data.updated.getTime() - post.data.date.getTime() > 24 * 60 * 60 * 1000;
-
-const jsonLd = [
-  buildArticleJsonLd(post, canonicalUrl, ogImage),
-  buildBreadcrumbJsonLd([
-    { name: UI[contentLang].home, url: localizePath('/', contentLang) },
-    { name: UI[contentLang].blog, url: localizePath('/blog/', contentLang) },
-    {
-      name: post.data.category,
-      url: localizePath(`/category/${post.data.categorySlug}/`, contentLang),
-    },
-    { name: cleanTitle, url: `/posts/${post.data.slug}/` },
-  ]),
-];
 
 const renderedComments = await Promise.all(
   comments.map(async (c) => ({
@@ -64,15 +79,89 @@ const renderedComments = await Promise.all(
     html: await marked.parse(c.body, { gfm: true, breaks: true }),
   }))
 );
-const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
+
+const homeHref = localizePath('/', contentLang);
+const blogHref = localizePath('/blog/', contentLang);
+const categoryHref = localizePath(`/category/${post.data.categorySlug}/`, contentLang);
+
+const ARTICLE_COPY: Record<
+  SiteLang,
+  {
+    backToPosts: string;
+    updatedPrefix: string;
+    tocTitle: string;
+    prevPost: string;
+    nextPost: string;
+    relatedSub: string;
+    discussOnGithub: string;
+    noComments: string;
+    commentsCount: (n: number) => string;
+  }
+> = {
+  en: {
+    backToPosts: 'Back to posts',
+    updatedPrefix: 'Updated ',
+    tocTitle: 'Contents',
+    prevPost: '← Previous',
+    nextPost: 'Next →',
+    relatedSub: 'Further Reading',
+    discussOnGithub: 'Discuss on GitHub',
+    noComments: 'No comments yet. Join the discussion on GitHub Issues.',
+    commentsCount: (n) => (n > 0 ? `${n} ${n === 1 ? 'comment' : 'comments'}` : 'Discussion'),
+  },
+  'zh-CN': {
+    backToPosts: '返回文章列表',
+    updatedPrefix: '更新于 ',
+    tocTitle: '目录',
+    prevPost: '← 上一篇',
+    nextPost: '下一篇 →',
+    relatedSub: '相关阅读',
+    discussOnGithub: '前往 GitHub 参与讨论',
+    noComments: '暂无评论，欢迎前往 GitHub Issue 留言交流。',
+    commentsCount: (n) => (n > 0 ? `评论 · ${n}` : '评论'),
+  },
+  'zh-HK': {
+    backToPosts: '返回文章列表',
+    updatedPrefix: '更新於 ',
+    tocTitle: '目錄',
+    prevPost: '← 上一篇',
+    nextPost: '下一篇 →',
+    relatedSub: '相關閱讀',
+    discussOnGithub: '前往 GitHub 參與討論',
+    noComments: '暫無評論，歡迎前往 GitHub Issue 留言交流。',
+    commentsCount: (n) => (n > 0 ? `評論 · ${n}` : '評論'),
+  },
+};
+const artCopy = ARTICLE_COPY[contentLang];
+
+const jsonLd = [
+  buildArticleJsonLd(post, canonicalUrl, ogImage, {
+    imageWidth: resolvedImageWidth ?? 1200,
+    imageHeight: resolvedImageHeight ?? 630,
+    keywords,
+    commentCount: renderedComments.length,
+  }),
+  buildBreadcrumbJsonLd([
+    { name: copy.home, url: homeHref },
+    { name: copy.blog, url: blogHref },
+    {
+      name: post.data.category,
+      url: categoryHref,
+    },
+    { name: cleanTitle, url: `/posts/${post.data.slug}/` },
+  ]),
+];
 ---
 
 <HomeLayout
   title={`${cleanTitle} · ${SITE.title}`}
   description={post.data.excerpt || cleanTitle}
   lang={contentLang}
-  image={post.data.cover || undefined}
+  image={resolvedImagePath}
   imageAlt={cleanTitle}
+  imageWidth={resolvedImageWidth}
+  imageHeight={resolvedImageHeight}
+  keywords={keywords}
   jsonLd={jsonLd}
   showProgress={true}
   showFooter={true}
@@ -80,13 +169,13 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
     publishedTime: post.data.date.toISOString(),
     modifiedTime: post.data.updated.toISOString(),
     category: post.data.category,
-    tags: post.data.tags,
+    tags: keywords,
   }}
 >
   <div class="article-wrap">
     <div class="home-col reveal">
       <div class="article-back-row">
-        <a href="/blog/" data-localize-path="/blog/" class="article-back">
+        <a href={blogHref} data-localize-path="/blog/" class="article-back">
           <span class="article-back-mask" aria-hidden="true">
             <span class="article-back-track">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -99,26 +188,16 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
               </svg>
             </span>
           </span>
-          <span data-lang="en">Back to posts</span>
-          <span data-lang="zh-CN">返回文章列表</span>
-          <span data-lang="zh-HK">返回文章列表</span>
+          <span data-i18n="backToPosts">{artCopy.backToPosts}</span>
         </a>
 
         <nav class="article-breadcrumb" aria-label="Breadcrumb">
-          <a href="/" data-localize-path="/">
-            <span data-lang="en">{UI.en.home}</span>
-            <span data-lang="zh-CN">{UI['zh-CN'].home}</span>
-            <span data-lang="zh-HK">{UI['zh-HK'].home}</span>
-          </a>
+          <a href={homeHref} data-localize-path="/" data-i18n="home">{copy.home}</a>
           <span aria-hidden="true">/</span>
-          <a href="/blog/" data-localize-path="/blog/">
-            <span data-lang="en">{UI.en.blog}</span>
-            <span data-lang="zh-CN">{UI['zh-CN'].blog}</span>
-            <span data-lang="zh-HK">{UI['zh-HK'].blog}</span>
-          </a>
+          <a href={blogHref} data-localize-path="/blog/" data-i18n="blog">{copy.blog}</a>
           <span aria-hidden="true">/</span>
           <a
-            href={`/category/${post.data.categorySlug}/`}
+            href={categoryHref}
             data-localize-path={`/category/${post.data.categorySlug}/`}
           >
             {post.data.category}
@@ -133,26 +212,22 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
             <>
               <span class="article-meta-sep" aria-hidden="true">·</span>
               <span>
-                <span data-lang="en">Updated </span>
-                <span data-lang="zh-CN">更新于 </span>
-                <span data-lang="zh-HK">更新於 </span>
+                <span data-i18n="updatedPrefix">{artCopy.updatedPrefix}</span>
                 <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated)}</time>
               </span>
             </>
           )}
           <span class="article-meta-sep" aria-hidden="true">·</span>
           <a
-            href={`/category/${post.data.categorySlug}/`}
+            href={categoryHref}
             data-localize-path={`/category/${post.data.categorySlug}/`}
             class="article-meta-link"
           >
             {post.data.category}
           </a>
           <span class="article-meta-sep" aria-hidden="true">·</span>
-          <span>
-            <span data-lang="en">{post.data.readingMinutes} min read</span>
-            <span data-lang="zh-CN">{post.data.readingMinutes} 分钟阅读</span>
-            <span data-lang="zh-HK">{post.data.readingMinutes} 分鐘閱讀</span>
+          <span data-i18n="readingTime" data-minutes={String(post.data.readingMinutes)}>
+            {copy.minRead(post.data.readingMinutes)}
           </span>
           <span class="article-meta-sep" aria-hidden="true">·</span>
           <a
@@ -179,11 +254,7 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
       {tocHeadings.length > 0 && (
         <aside class="article-toc-rail" aria-label="Table of contents">
           <nav class="article-toc">
-            <p class="toc-title">
-              <span data-lang="en">Contents</span>
-              <span data-lang="zh-CN">目录</span>
-              <span data-lang="zh-HK">目錄</span>
-            </p>
+            <p class="toc-title" data-i18n="tocTitle">{artCopy.tocTitle}</p>
             <ul class="toc-list" id="toc-list">
               {tocHeadings.map((h) => (
                 <li class={h.depth === 3 ? 'toc-item-h3' : ''}>
@@ -204,11 +275,7 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
           <div>
             {prevPost && (
               <a href={`/posts/${prevPost.data.slug}/`} class="article-post-nav-link">
-                <span class="article-post-nav-dir">
-                  <span data-lang="en">← Previous</span>
-                  <span data-lang="zh-CN">← 上一篇</span>
-                  <span data-lang="zh-HK">← 上一篇</span>
-                </span>
+                <span class="article-post-nav-dir" data-i18n="prevPost">{artCopy.prevPost}</span>
                 <span class="article-post-nav-title">{stripMarkdownTitle(prevPost.data.title)}</span>
               </a>
             )}
@@ -219,11 +286,7 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
                 href={`/posts/${nextPost.data.slug}/`}
                 class="article-post-nav-link article-post-nav-link--next"
               >
-                <span class="article-post-nav-dir">
-                  <span data-lang="en">Next →</span>
-                  <span data-lang="zh-CN">下一篇 →</span>
-                  <span data-lang="zh-HK">下一篇 →</span>
-                </span>
+                <span class="article-post-nav-dir" data-i18n="nextPost">{artCopy.nextPost}</span>
                 <span class="article-post-nav-title">{stripMarkdownTitle(nextPost.data.title)}</span>
               </a>
             )}
@@ -234,12 +297,10 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
       {relatedPosts.length > 0 && (
         <section class="article-related" aria-labelledby="related-heading">
           <div class="article-related-head">
-            <h2 class="article-related-title" id="related-heading">Related</h2>
-            <span class="article-related-sub">
-              <span data-lang="en">Further Reading</span>
-              <span data-lang="zh-CN">相关阅读</span>
-              <span data-lang="zh-HK">相關閱讀</span>
-            </span>
+            <h2 class="article-related-title" id="related-heading">
+              Related{contentLang !== 'en' && <span class="sr-only"> · {artCopy.relatedSub}</span>}
+            </h2>
+            <span class="article-related-sub" data-i18n="relatedSub">{artCopy.relatedSub}</span>
           </div>
           <ul class="article-related-list">
             {relatedPosts.map((rel) => (
@@ -259,17 +320,15 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
       <section class="article-comments" aria-label="Comments">
         <div class="article-comments-head">
           <div class="article-comments-heading">
-            <h2 class="article-comments-title">Comments</h2>
-            <span class="article-comments-count">
-              <span data-lang="en">
-                {renderedComments.length > 0 ? `${renderedComments.length} ${commentWordEn}` : 'Discussion'}
-              </span>
-              <span data-lang="zh-CN">
-                {renderedComments.length > 0 ? `评论 · ${renderedComments.length}` : '评论'}
-              </span>
-              <span data-lang="zh-HK">
-                {renderedComments.length > 0 ? `評論 · ${renderedComments.length}` : '評論'}
-              </span>
+            <h2 class="article-comments-title">
+              Comments{contentLang !== 'en' && <span class="sr-only"> · {artCopy.commentsCount(renderedComments.length)}</span>}
+            </h2>
+            <span
+              class="article-comments-count"
+              data-i18n="commentsCount"
+              data-count={String(renderedComments.length)}
+            >
+              {artCopy.commentsCount(renderedComments.length)}
             </span>
           </div>
           <a
@@ -278,9 +337,7 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
             rel="noopener noreferrer"
             class="article-discuss-btn"
           >
-            <span data-lang="en">Discuss on GitHub</span>
-            <span data-lang="zh-CN">前往 GitHub 参与讨论</span>
-            <span data-lang="zh-HK">前往 GitHub 參與討論</span>
+            <span data-i18n="discussOnGithub">{artCopy.discussOnGithub}</span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 17 17 7"></path>
               <path d="M7 7h10v10"></path>
@@ -296,11 +353,12 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
                   {c.avatarUrl && (
                     <img
                       src={c.avatarUrl}
-                      alt=""
+                      alt={`${c.author} avatar`}
                       width="24"
                       height="24"
                       class="article-comment-avatar"
                       loading="lazy"
+                      decoding="async"
                     />
                   )}
                   <a
@@ -326,10 +384,8 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
             ))}
           </ol>
         ) : (
-          <p class="article-comments-empty">
-            <span data-lang="en">No comments yet. Join the discussion on GitHub Issues.</span>
-            <span data-lang="zh-CN">暂无评论，欢迎前往 GitHub Issue 留言交流。</span>
-            <span data-lang="zh-HK">暫無評論，歡迎前往 GitHub Issue 留言交流。</span>
+          <p class="article-comments-empty" data-i18n="noComments">
+            {artCopy.noComments}
           </p>
         )}
       </section>

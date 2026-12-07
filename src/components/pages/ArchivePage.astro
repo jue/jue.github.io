@@ -58,7 +58,9 @@ const jsonLd = [
   <div class="home-col blog-page">
     <section class="blog-masthead reveal">
       <div class="blog-masthead-head">
-        <h1 class="blog-masthead-title">Archive</h1>
+        <h1 class="blog-masthead-title">
+          Archive{lang !== 'en' && <span class="sr-only"> · {copy.archive} · {SITE.i18n.fullTitle[lang]}</span>}
+        </h1>
         <span class="blog-masthead-sub">{copy.archiveSub(posts.length)}</span>
       </div>
       <p class="blog-masthead-desc">{copy.archiveLead}</p>

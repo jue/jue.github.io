@@ -1,7 +1,7 @@
 import { SITE } from '../config';
 import { HOME_IDENTITY, HOME_META } from '../data/home';
 import { detectContentLang, localizePath, type SiteLang } from './i18n';
-import type { BlogPost } from './posts';
+import { extractPostKeywords, type BlogPost } from './posts';
 
 export interface BreadcrumbItem {
   name: string;
@@ -37,10 +37,39 @@ export function buildPersonJsonLd(lang: SiteLang = 'en') {
     url: toAbsoluteUrl(localizePath('/about/', lang)),
     image: toAbsoluteUrl('/avatar.jpg'),
     jobTitle: 'Full-Stack Developer & Tech Lead',
+    knowsAbout: [
+      'Full-Stack Development',
+      'Vue.js',
+      'Nuxt',
+      'React',
+      'Next.js',
+      'TypeScript',
+      'Self-Hosted Infrastructure',
+      'AI Engineering Workflows',
+      'BIM & WebGL',
+    ],
     workLocation: [
       { '@type': 'Place', name: 'Shanghai' },
       { '@type': 'Place', name: 'Hong Kong' },
     ],
+    sameAs: [...SITE.sameAs],
+  };
+}
+
+export function buildOrganizationJsonLd(lang: SiteLang = 'en') {
+  return {
+    '@type': 'Organization',
+    '@id': `${SITE.url}/#organization`,
+    name: 'NIPAO',
+    alternateName: ['nipao', 'NIPAO Lab', SITE.i18n.fullTitle[lang]],
+    url: toAbsoluteUrl(localizePath('/', lang)),
+    logo: {
+      '@type': 'ImageObject',
+      url: toAbsoluteUrl('/apple-touch-icon.png'),
+      width: 180,
+      height: 180,
+    },
+    founder: { '@id': `${SITE.url}/#person` },
     sameAs: [...SITE.sameAs],
   };
 }
@@ -55,12 +84,71 @@ export function buildWebsiteJsonLd(lang: SiteLang = 'en') {
         '@id': `${SITE.url}/#website`,
         url: homeUrl,
         name: SITE.i18n.fullTitle[lang],
-        alternateName: SITE.title,
+        alternateName: [SITE.title, 'nipao', 'NIPAO Lab'],
         description: SITE.i18n.description[lang],
         inLanguage: lang,
-        publisher: { '@id': `${SITE.url}/#person` },
+        publisher: { '@id': `${SITE.url}/#organization` },
+        creator: { '@id': `${SITE.url}/#person` },
       },
+      buildOrganizationJsonLd(lang),
       buildPersonJsonLd(lang),
+    ],
+  };
+}
+
+export function buildLabHomeJsonLd(options: {
+  lang: SiteLang;
+  collectionName: string;
+  description: string;
+  keywords: string;
+  projects: {
+    name: string;
+    description: string;
+    href?: string;
+  }[];
+}) {
+  const { lang, collectionName, description, keywords, projects } = options;
+  const homeUrl = toAbsoluteUrl(localizePath('/', lang));
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE.url}/#website`,
+        url: homeUrl,
+        name: 'nipao',
+        alternateName: ['NIPAO', 'NIPAO Lab', SITE.i18n.fullTitle[lang]],
+        description,
+        keywords,
+        inLanguage: lang,
+        publisher: { '@id': `${SITE.url}/#organization` },
+        creator: { '@id': `${SITE.url}/#person` },
+      },
+      buildOrganizationJsonLd(lang),
+      buildPersonJsonLd(lang),
+      {
+        '@type': 'ItemList',
+        '@id': `${homeUrl}#projects`,
+        name: collectionName,
+        url: homeUrl,
+        numberOfItems: projects.length,
+        itemListElement: projects.map((project, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: project.name,
+          ...(project.href ? { url: project.href } : {}),
+          item: {
+            '@type': 'WebApplication',
+            name: project.name,
+            description: project.description,
+            ...(project.href ? { url: project.href } : {}),
+            applicationCategory: 'WebApplication',
+            operatingSystem: 'All',
+            creator: { '@id': `${SITE.url}/#person` },
+          },
+        })),
+      },
     ],
   };
 }
@@ -77,6 +165,7 @@ export function buildProfilePageJsonLd(lang: SiteLang = 'en') {
         name: HOME_META.title[lang],
         description: HOME_META.description[lang],
         inLanguage: lang,
+        isPartOf: { '@id': `${SITE.url}/#website` },
         mainEntity: { '@id': `${SITE.url}/#person` },
       },
       buildPersonJsonLd(lang),
@@ -126,11 +215,30 @@ export function buildCollectionPageJsonLd(options: {
   };
 }
 
-export function buildArticleJsonLd(post: BlogPost, canonicalUrl: string, ogImage: string) {
+export function buildArticleJsonLd(
+  post: BlogPost,
+  canonicalUrl: string,
+  ogImage: string,
+  options?: {
+    imageWidth?: number;
+    imageHeight?: number;
+    keywords?: string[];
+    commentCount?: number;
+  }
+) {
   const cleanTitle = stripMarkdownTitle(post.data.title);
   const wordCount = estimateWordCount(post.body);
-  const keywords = [post.data.category, ...post.data.tags].filter(Boolean);
+  const keywords = options?.keywords ?? extractPostKeywords(post);
   const contentLang = detectContentLang(cleanTitle);
+  const imageEntry =
+    options?.imageWidth && options?.imageHeight
+      ? {
+          '@type': 'ImageObject',
+          url: ogImage,
+          width: options.imageWidth,
+          height: options.imageHeight,
+        }
+      : ogImage;
 
   return {
     '@context': 'https://schema.org',
@@ -142,28 +250,34 @@ export function buildArticleJsonLd(post: BlogPost, canonicalUrl: string, ogImage
     },
     headline: cleanTitle,
     description: post.data.excerpt || cleanTitle,
-    image: [ogImage],
+    image: [imageEntry],
     datePublished: post.data.date.toISOString(),
     dateModified: post.data.updated.toISOString(),
     inLanguage: contentLang,
     articleSection: post.data.category,
+    timeRequired: `PT${Math.max(1, post.data.readingMinutes)}M`,
     ...(keywords.length > 0 ? { keywords: keywords.join(', ') } : {}),
     ...(wordCount > 0 ? { wordCount } : {}),
+    ...(typeof options?.commentCount === 'number' ? { commentCount: options.commentCount } : {}),
     author: {
       '@type': 'Person',
       '@id': `${SITE.url}/#person`,
       name: HOME_IDENTITY.name[contentLang],
       url: toAbsoluteUrl(localizePath('/about/', contentLang)),
+      image: toAbsoluteUrl('/avatar.jpg'),
       sameAs: [...SITE.sameAs],
     },
     publisher: {
-      '@type': 'Person',
-      '@id': `${SITE.url}/#person`,
-      name: SITE.i18n.fullTitle[contentLang],
+      '@type': 'Organization',
+      '@id': `${SITE.url}/#organization`,
+      name: 'NIPAO',
+      alternateName: SITE.i18n.fullTitle[contentLang],
       url: toAbsoluteUrl(localizePath('/', contentLang)),
       logo: {
         '@type': 'ImageObject',
         url: toAbsoluteUrl('/apple-touch-icon.png'),
+        width: 180,
+        height: 180,
       },
     },
     isPartOf: {

@@ -25,6 +25,9 @@ interface Props {
   localizedBasePath?: string;
   image?: string;
   imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  keywords?: string[];
   noindex?: boolean;
   showProgress?: boolean;
   showFooter?: boolean;
@@ -46,6 +49,9 @@ const {
   localizedBasePath,
   image,
   imageAlt,
+  imageWidth,
+  imageHeight,
+  keywords,
   noindex = false,
   showProgress = false,
   showFooter = false,
@@ -56,17 +62,20 @@ const {
 } = Astro.props;
 
 const isLocalizedRoute = Boolean(localizedBasePath);
-const uiLang: SiteLang = isLocalizedRoute ? lang : 'en';
+const uiLang: SiteLang = lang;
 const copy = UI[uiLang];
 
 const resolvedTitle = title ?? SITE.i18n.seoTitle[uiLang];
 const resolvedDescription = description ?? SITE.i18n.description[uiLang];
+const resolvedKeywords = keywords?.filter(Boolean) ?? [];
 const currentYear = new Date().getFullYear();
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
 const isDefaultOg = !image;
 const ogImage = image
   ? new URL(image, SITE.url).href
   : new URL(SITE.defaultOgImage, SITE.url).href;
+const resolvedImageWidth = imageWidth ?? (isDefaultOg ? 1200 : undefined);
+const resolvedImageHeight = imageHeight ?? (isDefaultOg ? 630 : undefined);
 const resolvedOgImageAlt = imageAlt || resolvedTitle;
 const ogLocale = langToOgLocale(lang);
 const ogAlternateLocales = isLocalizedRoute
@@ -81,10 +90,10 @@ const langSwitchUrls = localizedBasePath
   ? buildLanguageSwitchUrls(localizedBasePath)
   : null;
 
-const homeHref = isLocalizedRoute ? localizePath('/', lang) : '/';
-const blogHref = isLocalizedRoute ? localizePath('/blog/', lang) : '/blog/';
-const archiveHref = isLocalizedRoute ? localizePath('/archive/', lang) : '/archive/';
-const aboutHref = isLocalizedRoute ? localizePath('/about/', lang) : '/about/';
+const homeHref = localizePath('/', uiLang);
+const blogHref = localizePath('/blog/', uiLang);
+const archiveHref = localizePath('/archive/', uiLang);
+const aboutHref = localizePath('/about/', uiLang);
 const isBlogNavActive =
   localizedBasePath === '/blog/' || Boolean(localizedBasePath?.startsWith('/blog/page/'));
 const isAboutNavActive = localizedBasePath === '/about/';
@@ -95,12 +104,15 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
 ---
 
 <!doctype html>
-<html lang={lang} data-site-lang={isLocalizedRoute ? lang : undefined}>
+<html lang={lang} data-site-lang={uiLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{resolvedTitle}</title>
     <meta name="description" content={resolvedDescription} />
+    {resolvedKeywords.length > 0 && (
+      <meta name="keywords" content={resolvedKeywords.join(', ')} />
+    )}
     <meta name="author" content={HOME_IDENTITY.name[uiLang]} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     {SITE.verification.google && (
@@ -119,7 +131,9 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title={SITE.i18n.fullTitle[uiLang]} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin />
+    {!article && (
+      <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin />
+    )}
 
     <meta property="og:site_name" content={SITE.i18n.fullTitle[uiLang]} />
     <meta property="og:locale" content={ogLocale} />
@@ -131,10 +145,10 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:alt" content={resolvedOgImageAlt} />
-    {isDefaultOg && (
+    {resolvedImageWidth && resolvedImageHeight && (
       <>
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
+        <meta property="og:image:width" content={String(resolvedImageWidth)} />
+        <meta property="og:image:height" content={String(resolvedImageHeight)} />
       </>
     )}
     <meta property="og:type" content={article ? 'article' : 'website'} />
@@ -195,6 +209,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             try {
               localStorage.setItem('nipao-lang', legacyQueryLang);
               localStorage.setItem('nipao-locale', langToWwwLocale(legacyQueryLang));
+              localStorage.setItem('nipao-user-lang-explicit', '1');
               localStorage.removeItem('nipao-about-lang');
             } catch {}
             const target = langSwitchUrls[legacyQueryLang];
@@ -210,8 +225,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             localStorage.removeItem('nipao-about-lang');
           } catch {}
         } else {
-          // Single-URL pages (/posts/[slug]/, /404): adapt UI chrome from stored preference
-          // without changing URL or article <html lang>
+          // Single-URL pages (/posts/[slug]/, /404): default UI chrome to content language
+          // unless user explicitly selected a language preference
           const path = window.location.pathname;
           const pathHint = path.startsWith('/zh-hk/')
             ? 'zh-HK'
@@ -220,18 +235,21 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
               : null;
           let storedLang = null;
           try {
-            storedLang = normalizeLang(
-              localStorage.getItem('nipao-lang') ||
-                localStorage.getItem('nipao-locale') ||
-                localStorage.getItem('nipao-about-lang')
-            );
+            if (localStorage.getItem('nipao-user-lang-explicit') === '1') {
+              storedLang = normalizeLang(
+                localStorage.getItem('nipao-lang') ||
+                  localStorage.getItem('nipao-locale') ||
+                  localStorage.getItem('nipao-about-lang')
+              );
+            }
           } catch {}
-          const uiLang = legacyQueryLang || pathHint || storedLang || 'en';
-          document.documentElement.dataset.siteLang = uiLang;
+          const activeUiLang = legacyQueryLang || pathHint || storedLang || routeLang;
+          document.documentElement.dataset.siteLang = activeUiLang;
           if (legacyQueryLang) {
             try {
               localStorage.setItem('nipao-lang', legacyQueryLang);
               localStorage.setItem('nipao-locale', langToWwwLocale(legacyQueryLang));
+              localStorage.setItem('nipao-user-lang-explicit', '1');
               localStorage.removeItem('nipao-about-lang');
             } catch {}
             if (typeof window.history?.replaceState === 'function') {
@@ -266,37 +284,24 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
 
         <div class="home-header-actions">
           <nav class="home-header-nav" aria-label="Primary">
-            {isLocalizedRoute ? (
-              <>
-                <a
-                  href={blogHref}
-                  class="home-nav-link"
-                  aria-current={isBlogNavActive ? 'page' : undefined}
-                >
-                  {copy.blog}
-                </a>
-                <a
-                  href={aboutHref}
-                  class="home-nav-link"
-                  aria-current={isAboutNavActive ? 'page' : undefined}
-                >
-                  {copy.about}
-                </a>
-              </>
-            ) : (
-              <>
-                <a href="/blog/" data-localize-path="/blog/" class="home-nav-link">
-                  <span data-lang="en">{UI.en.blog}</span>
-                  <span data-lang="zh-CN">{UI['zh-CN'].blog}</span>
-                  <span data-lang="zh-HK">{UI['zh-HK'].blog}</span>
-                </a>
-                <a href="/about/" data-localize-path="/about/" class="home-nav-link">
-                  <span data-lang="en">{UI.en.about}</span>
-                  <span data-lang="zh-CN">{UI['zh-CN'].about}</span>
-                  <span data-lang="zh-HK">{UI['zh-HK'].about}</span>
-                </a>
-              </>
-            )}
+            <a
+              href={blogHref}
+              data-localize-path={isLocalizedRoute ? undefined : '/blog/'}
+              data-i18n={isLocalizedRoute ? undefined : 'blog'}
+              class="home-nav-link"
+              aria-current={isBlogNavActive ? 'page' : undefined}
+            >
+              {copy.blog}
+            </a>
+            <a
+              href={aboutHref}
+              data-localize-path={isLocalizedRoute ? undefined : '/about/'}
+              data-i18n={isLocalizedRoute ? undefined : 'about'}
+              class="home-nav-link"
+              aria-current={isAboutNavActive ? 'page' : undefined}
+            >
+              {copy.about}
+            </a>
           </nav>
 
           <button
@@ -364,11 +369,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                       <path d="M4.5 6.5v11M10.5 6.5v11M4.5 12h6M14 6.5v11M19.5 6.5 14 12l5.5 5.5"></path>
                     </svg>
                   </span>
-                  <span class="lang-tooltip" aria-hidden="true">
-                    <span data-lang="en">{UI.en.switchLang}</span>
-                    <span data-lang="zh-CN">{UI['zh-CN'].switchLang}</span>
-                    <span data-lang="zh-HK">{UI['zh-HK'].switchLang}</span>
-                  </span>
+                  <span class="lang-tooltip" aria-hidden="true" data-i18n="switchLang">{copy.switchLang}</span>
                 </>
               )}
             </button>
@@ -459,8 +460,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                     type="button"
                     class="lang-option"
                     role="menuitemradio"
-                    aria-checked="true"
-                    aria-current="true"
+                    aria-checked={uiLang === 'en' ? 'true' : 'false'}
+                    aria-current={uiLang === 'en' ? 'true' : undefined}
                     tabindex="-1"
                     data-language-option
                     data-set-lang="en"
@@ -481,7 +482,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                     type="button"
                     class="lang-option"
                     role="menuitemradio"
-                    aria-checked="false"
+                    aria-checked={uiLang === 'zh-CN' ? 'true' : 'false'}
+                    aria-current={uiLang === 'zh-CN' ? 'true' : undefined}
                     tabindex="-1"
                     data-language-option
                     data-set-lang="zh-CN"
@@ -502,7 +504,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                     type="button"
                     class="lang-option"
                     role="menuitemradio"
-                    aria-checked="false"
+                    aria-checked={uiLang === 'zh-HK' ? 'true' : 'false'}
+                    aria-current={uiLang === 'zh-HK' ? 'true' : undefined}
                     tabindex="-1"
                     data-language-option
                     data-set-lang="zh-HK"
@@ -558,92 +561,26 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       <footer class="home-col home-footer" id="connect">
         <div class="footer-elsewhere">
           <div class="footer-elsewhere-copy">
-            <h2 class="home-section-title">Elsewhere</h2>
-            {isLocalizedRoute ? (
-              <p class="footer-prompt">{HOME_CONNECT.prompt[lang]}</p>
-            ) : (
-              <p class="footer-prompt">
-                <span data-lang="en">{HOME_CONNECT.prompt.en}</span>
-                <span data-lang="zh-CN">{HOME_CONNECT.prompt['zh-CN']}</span>
-                <span data-lang="zh-HK">{HOME_CONNECT.prompt['zh-HK']}</span>
-              </p>
-            )}
+            <h2 class="home-section-title">
+              Elsewhere{uiLang !== 'en' && <span class="sr-only"> · {copy.socialLinksLabel}</span>}
+            </h2>
+            <p class="footer-prompt" data-i18n={isLocalizedRoute ? undefined : 'footerPrompt'}>
+              {HOME_CONNECT.prompt[uiLang]}
+            </p>
           </div>
 
-          <div class="footer-socials" aria-label={copy.socialLinksLabel}>
+          <div class="footer-socials" aria-label={copy.socialLinksLabel} data-i18n-aria={isLocalizedRoute ? undefined : 'socialLinksLabel'}>
             {HOME_CONNECT.links.map((item) => {
-              if (isLocalizedRoute) {
-                const label = item.label[lang];
-                const href = item.hrefByLang?.[lang] ?? item.href;
-                return (
-                  <a
-                    href={href}
-                    class="social-circle"
-                    aria-label={label}
-                    title={label}
-                    target={item.external ? '_blank' : undefined}
-                    rel={item.external ? 'noopener noreferrer' : undefined}
-                  >
-                    {item.id === 'lab' && (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-                        <path d="M2 12h20"></path>
-                      </svg>
-                    )}
-                    {item.id === 'github' && (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
-                        <path d="M9 18c-4.51 2-5-2-7-2"></path>
-                      </svg>
-                    )}
-                    {item.id === 'issues' && (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <circle cx="12" cy="12" r="2"></circle>
-                      </svg>
-                    )}
-                    {item.id === 'x' && (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
-                      </svg>
-                    )}
-                    {item.id === 'telegram' && (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m22 2-7 20-4-9-9-4Z"></path>
-                        <path d="M22 2 11 13"></path>
-                      </svg>
-                    )}
-                    {item.id === 'rss' && (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M4 11a9 9 0 0 1 9 9"></path>
-                        <path d="M4 4a16 16 0 0 1 16 16"></path>
-                        <circle cx="5" cy="19" r="1"></circle>
-                      </svg>
-                    )}
-                  </a>
-                );
-              }
-
-              const hasLocalizedVariant =
-                item.label.en !== item.label['zh-CN'] ||
-                item.label['zh-CN'] !== item.label['zh-HK'] ||
-                Boolean(item.hrefByLang);
-              const variants = hasLocalizedVariant
-                ? SITE_LANGS.map((loc) => ({
-                    lang: loc,
-                    label: item.label[loc],
-                    href: item.hrefByLang?.[loc] ?? item.href,
-                  }))
-                : [{ lang: undefined, label: item.label.en, href: item.href }];
-
-              return variants.map((variant) => (
+              const label = item.label[uiLang];
+              const href = item.hrefByLang?.[uiLang] ?? item.href;
+              return (
                 <a
-                  href={variant.href}
+                  href={href}
                   class="social-circle"
-                  data-lang={variant.lang}
-                  aria-label={variant.label}
-                  title={variant.label}
+                  aria-label={label}
+                  title={label}
+                  data-social-id={!isLocalizedRoute ? item.id : undefined}
+                  data-localize-path={!isLocalizedRoute && item.id === 'lab' ? '/' : undefined}
                   target={item.external ? '_blank' : undefined}
                   rel={item.external ? 'noopener noreferrer' : undefined}
                 >
@@ -685,67 +622,24 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                     </svg>
                   )}
                 </a>
-              ));
+              );
             })}
           </div>
         </div>
 
         <div class="footer-colophon">
-          {isLocalizedRoute ? (
-            <span class="tabular">
-              © {currentYear} {SITE.title} · {HOME_IDENTITY.name[lang]} · {HOME_CONNECT.colophon[lang]}
-            </span>
-          ) : (
-            <span class="tabular">
-              <span data-lang="en">© {currentYear} {SITE.title} · {HOME_IDENTITY.name.en} · {HOME_CONNECT.colophon.en}</span>
-              <span data-lang="zh-CN">© {currentYear} {SITE.title} · {HOME_IDENTITY.name['zh-CN']} · {HOME_CONNECT.colophon['zh-CN']}</span>
-              <span data-lang="zh-HK">© {currentYear} {SITE.title} · {HOME_IDENTITY.name['zh-HK']} · {HOME_CONNECT.colophon['zh-HK']}</span>
-            </span>
-          )}
+          <span class="tabular" data-i18n={isLocalizedRoute ? undefined : 'colophon'}>
+            © {currentYear} {SITE.title} · {HOME_IDENTITY.name[uiLang]} · {HOME_CONNECT.colophon[uiLang]}
+          </span>
           <div class="footer-colophon-links">
-            {isLocalizedRoute ? (
-              <>
-                <a href={homeHref}>{copy.home}</a>
-                <a href={blogHref}>{copy.posts}</a>
-                <a href={archiveHref}>{copy.archive}</a>
-                <a href={aboutHref}>{copy.about}</a>
-                <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
-                  GitHub Issues
-                </a>
-                <a href="/rss.xml">{copy.subscribe}</a>
-              </>
-            ) : (
-              <>
-                <a href="/" data-localize-path="/">
-                  <span data-lang="en">{UI.en.home}</span>
-                  <span data-lang="zh-CN">{UI['zh-CN'].home}</span>
-                  <span data-lang="zh-HK">{UI['zh-HK'].home}</span>
-                </a>
-                <a href="/blog/" data-localize-path="/blog/">
-                  <span data-lang="en">{UI.en.posts}</span>
-                  <span data-lang="zh-CN">{UI['zh-CN'].posts}</span>
-                  <span data-lang="zh-HK">{UI['zh-HK'].posts}</span>
-                </a>
-                <a href="/archive/" data-localize-path="/archive/">
-                  <span data-lang="en">{UI.en.archive}</span>
-                  <span data-lang="zh-CN">{UI['zh-CN'].archive}</span>
-                  <span data-lang="zh-HK">{UI['zh-HK'].archive}</span>
-                </a>
-                <a href="/about/" data-localize-path="/about/">
-                  <span data-lang="en">{UI.en.about}</span>
-                  <span data-lang="zh-CN">{UI['zh-CN'].about}</span>
-                  <span data-lang="zh-HK">{UI['zh-HK'].about}</span>
-                </a>
-                <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
-                  GitHub Issues
-                </a>
-                <a href="/rss.xml">
-                  <span data-lang="en">{UI.en.subscribe}</span>
-                  <span data-lang="zh-CN">{UI['zh-CN'].subscribe}</span>
-                  <span data-lang="zh-HK">{UI['zh-HK'].subscribe}</span>
-                </a>
-              </>
-            )}
+            <a href={homeHref} data-localize-path={isLocalizedRoute ? undefined : '/'} data-i18n={isLocalizedRoute ? undefined : 'home'}>{copy.home}</a>
+            <a href={blogHref} data-localize-path={isLocalizedRoute ? undefined : '/blog/'} data-i18n={isLocalizedRoute ? undefined : 'posts'}>{copy.posts}</a>
+            <a href={archiveHref} data-localize-path={isLocalizedRoute ? undefined : '/archive/'} data-i18n={isLocalizedRoute ? undefined : 'archive'}>{copy.archive}</a>
+            <a href={aboutHref} data-localize-path={isLocalizedRoute ? undefined : '/about/'} data-i18n={isLocalizedRoute ? undefined : 'about'}>{copy.about}</a>
+            <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
+              GitHub Issues
+            </a>
+            <a href="/rss.xml" data-i18n={isLocalizedRoute ? undefined : 'subscribe'}>{copy.subscribe}</a>
           </div>
         </div>
       </footer>
@@ -769,7 +663,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       <ul class="home-search-results" id="search-results" role="listbox"></ul>
     </dialog>
 
-    <script is:inline define:vars={{ isLocalizedRoute, routeLang: lang }}>
+    <script is:inline define:vars={{ isLocalizedRoute, routeLang: lang, currentYear }}>
       (() => {
         const UI_COPY = {
           en: {
@@ -781,6 +675,25 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             searchPlaceholder: 'Search titles, categories, or keywords...',
             searchEmpty: 'Type keywords to search posts',
             searchNoMatch: 'No matching posts found',
+            socialLinksLabel: 'Social & External Links',
+            home: 'Home',
+            blog: 'Blog',
+            posts: 'Posts',
+            archive: 'Archive',
+            about: 'About',
+            subscribe: 'Subscribe',
+            footerPrompt: 'Want to talk full-stack engineering, global SaaS, or new ideas? Reach out anytime.',
+            colophon: `© ${currentYear} NIPAO · Xiang Jianfeng (XiangCodes) · Stay curious, keep building`,
+            socialLabels: { lab: 'NIPAO Lab', rss: 'RSS Feed' },
+            backToPosts: 'Back to posts',
+            updatedPrefix: 'Updated ',
+            tocTitle: 'Contents',
+            prevPost: '← Previous',
+            nextPost: 'Next →',
+            relatedSub: 'Further Reading',
+            discussOnGithub: 'Discuss on GitHub',
+            noComments: 'No comments yet. Join the discussion on GitHub Issues.',
+            commentsCount: (n) => (n > 0 ? `${n} ${n === 1 ? 'comment' : 'comments'}` : 'Discussion'),
             minRead: (m) => `${m} min read`,
           },
           'zh-CN': {
@@ -792,6 +705,25 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             searchPlaceholder: '搜索标题、分类或正文关键词...',
             searchEmpty: '输入关键词搜索文章',
             searchNoMatch: '没有找到匹配的文章',
+            socialLinksLabel: '社交与外部链接',
+            home: '首页',
+            blog: '博客',
+            posts: '文章',
+            archive: '归档',
+            about: '关于',
+            subscribe: '订阅',
+            footerPrompt: '想交流全栈技术、出海 SaaS，或聊聊有趣的新点子？欢迎通过以下方式找到我。',
+            colophon: `© ${currentYear} NIPAO · 项剑锋（项码士） · 保持好奇，持续折腾`,
+            socialLabels: { lab: 'NIPAO 灵感实验室', rss: 'RSS 订阅' },
+            backToPosts: '返回文章列表',
+            updatedPrefix: '更新于 ',
+            tocTitle: '目录',
+            prevPost: '← 上一篇',
+            nextPost: '下一篇 →',
+            relatedSub: '相关阅读',
+            discussOnGithub: '前往 GitHub 参与讨论',
+            noComments: '暂无评论，欢迎前往 GitHub Issue 留言交流。',
+            commentsCount: (n) => (n > 0 ? `评论 · ${n}` : '评论'),
             minRead: (m) => `${m} 分钟阅读`,
           },
           'zh-HK': {
@@ -803,6 +735,25 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             searchPlaceholder: '搜尋標題、分類或內文關鍵字...',
             searchEmpty: '輸入關鍵字搜尋文章',
             searchNoMatch: '找不到相符的文章',
+            socialLinksLabel: '社交與外部連結',
+            home: '首頁',
+            blog: '網誌',
+            posts: '網誌',
+            archive: '歸檔',
+            about: '關於',
+            subscribe: '訂閱',
+            footerPrompt: '想交流全棧技術、出海 SaaS，或聊聊有趣的新點子？歡迎透過以下方式找到我。',
+            colophon: `© ${currentYear} NIPAO · 項劍鋒（項碼士） · 保持好奇，持續探索`,
+            socialLabels: { lab: 'NIPAO 靈感實驗室', rss: 'RSS 訂閱' },
+            backToPosts: '返回文章列表',
+            updatedPrefix: '更新於 ',
+            tocTitle: '目錄',
+            prevPost: '← 上一篇',
+            nextPost: '下一篇 →',
+            relatedSub: '相關閱讀',
+            discussOnGithub: '前往 GitHub 參與討論',
+            noComments: '暫無評論，歡迎前往 GitHub Issue 留言交流。',
+            commentsCount: (n) => (n > 0 ? `評論 · ${n}` : '評論'),
             minRead: (m) => `${m} 分鐘閱讀`,
           },
         };
@@ -1030,6 +981,34 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
               opt.removeAttribute('aria-current');
             }
           });
+          if (!isLocalizedRoute) {
+            document.querySelectorAll('[data-i18n]').forEach((el) => {
+              const key = el.getAttribute('data-i18n');
+              if (!key) return;
+              if (key === 'readingTime') {
+                const mins = Number(el.getAttribute('data-minutes') || '1');
+                el.textContent = copy.minRead(mins);
+              } else if (key === 'commentsCount') {
+                const cnt = Number(el.getAttribute('data-count') || '0');
+                el.textContent = copy.commentsCount(cnt);
+              } else if (typeof copy[key] === 'string') {
+                el.textContent = copy[key];
+              }
+            });
+            document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+              const key = el.getAttribute('data-i18n-aria');
+              if (key && typeof copy[key] === 'string') {
+                el.setAttribute('aria-label', copy[key]);
+              }
+            });
+            document.querySelectorAll('[data-social-id]').forEach((el) => {
+              const id = el.getAttribute('data-social-id');
+              if (id && copy.socialLabels && copy.socialLabels[id]) {
+                el.setAttribute('aria-label', copy.socialLabels[id]);
+                el.setAttribute('title', copy.socialLabels[id]);
+              }
+            });
+          }
           syncLocalizedLinks(lang);
         }
 
@@ -1041,6 +1020,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           try {
             localStorage.setItem('nipao-lang', lang);
             localStorage.setItem('nipao-locale', langToWwwLocale(lang));
+            localStorage.setItem('nipao-user-lang-explicit', '1');
             localStorage.removeItem('nipao-about-lang');
           } catch {}
 
@@ -1185,6 +1165,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                   try {
                     localStorage.setItem('nipao-lang', next);
                     localStorage.setItem('nipao-locale', langToWwwLocale(next));
+                    localStorage.setItem('nipao-user-lang-explicit', '1');
                     localStorage.removeItem('nipao-about-lang');
                   } catch {}
                 }

@@ -515,16 +515,14 @@ button {
   flex: 1;
 }
 
-/* Subtle Mara blur-fade entrance */
+/* Subtle Mara entrance (starts visible so LCP is never delayed by opacity: 0) */
 @keyframes homeReveal {
   from {
-    opacity: 0;
-    filter: blur(4px);
-    transform: translateY(10px);
+    opacity: 0.99;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(0);
   }
 }

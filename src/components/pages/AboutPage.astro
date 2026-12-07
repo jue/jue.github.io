@@ -11,7 +11,11 @@ import {
 import HomeLayout from '../../layouts/HomeLayout.astro';
 import { localizePath, UI, type SiteLang } from '../../lib/i18n';
 import { formatDate, formatShortDate, getAllPosts } from '../../lib/posts';
-import { buildBreadcrumbJsonLd, buildProfilePageJsonLd } from '../../lib/seo';
+import {
+  buildBreadcrumbJsonLd,
+  buildProfilePageJsonLd,
+  stripMarkdownTitle,
+} from '../../lib/seo';
 
 interface Props {
   lang?: SiteLang;
@@ -88,12 +92,10 @@ const jsonLd = [
             class="inline-link"
             target="_blank"
             rel="noopener noreferrer"
-          >GitHub Issues</a>, and you can also find me on <a
+          >GitHub Issues</a>, and you can also explore <a
             href={HOME_IDENTITY.labUrlEn}
             class="inline-link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >nipao.com</a>, <a
+          >nipao.com</a>, or find me on <a
             href={HOME_IDENTITY.githubUrl}
             class="inline-link"
             target="_blank"
@@ -127,12 +129,10 @@ const jsonLd = [
             class="inline-link"
             target="_blank"
             rel="noopener noreferrer"
-          >GitHub Issues</a> 驱动，你也可以在 <a
+          >GitHub Issues</a> 驱动，你也可以浏览 <a
             href={HOME_IDENTITY.labUrlZh}
             class="inline-link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >nipao.com</a>、<a
+          >nipao.com 实验室首页</a>，或在 <a
             href={HOME_IDENTITY.githubUrl}
             class="inline-link"
             target="_blank"
@@ -166,12 +166,10 @@ const jsonLd = [
             class="inline-link"
             target="_blank"
             rel="noopener noreferrer"
-          >GitHub Issues</a> 驅動，你亦可以在 <a
+          >GitHub Issues</a> 驅動，你亦可以瀏覽 <a
             href={HOME_IDENTITY.labUrlHk}
             class="inline-link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >nipao.com</a>、<a
+          >nipao.com 實驗室首頁</a>，或在 <a
             href={HOME_IDENTITY.githubUrl}
             class="inline-link"
             target="_blank"
@@ -202,7 +200,9 @@ const jsonLd = [
   <section class="highlights-section reveal reveal-d1" id="highlights" aria-labelledby="highlights-heading">
     <div class="home-col">
       <div class="home-section-head">
-        <h2 class="home-section-title" id="highlights-heading">Highlights</h2>
+        <h2 class="home-section-title" id="highlights-heading">
+          Highlights{lang !== 'en' && <span class="sr-only"> · {copy.aboutHighlightsSub}</span>}
+        </h2>
         <span class="home-section-sub">{copy.aboutHighlightsSub}</span>
       </div>
     </div>
@@ -235,7 +235,9 @@ const jsonLd = [
   <!-- 3. Experience -->
   <section class="home-col home-section reveal reveal-d2" id="experience" aria-labelledby="experience-heading">
     <div class="home-section-head">
-      <h2 class="home-section-title" id="experience-heading">Experience</h2>
+      <h2 class="home-section-title" id="experience-heading">
+        Experience{lang !== 'en' && <span class="sr-only"> · {copy.aboutExperienceSub}</span>}
+      </h2>
       <span class="home-section-sub">{copy.aboutExperienceSub}</span>
     </div>
 
@@ -271,7 +273,9 @@ const jsonLd = [
   <!-- 4. Projects List -->
   <section class="home-col home-section reveal reveal-d3" id="projects" aria-labelledby="projects-heading">
     <div class="home-section-head">
-      <h2 class="home-section-title" id="projects-heading">Projects</h2>
+      <h2 class="home-section-title" id="projects-heading">
+        Projects{lang !== 'en' && <span class="sr-only"> · {copy.aboutProjectsSub}</span>}
+      </h2>
       <span class="home-section-sub">{copy.aboutProjectsSub}</span>
     </div>
 
@@ -303,11 +307,11 @@ const jsonLd = [
     </ul>
 
     <div class="section-foot-link">
-      <a href={labHref} target="_blank" rel="noopener noreferrer">
+      <a href={labHref}>
         <span>{copy.aboutLabCta}</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 17 17 7"></path>
-          <path d="M7 7h10v10"></path>
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
         </svg>
       </a>
     </div>
@@ -316,7 +320,9 @@ const jsonLd = [
   <!-- 5. Writing / Dynamic Recent GitHub Issues Posts -->
   <section class="home-col home-section reveal reveal-d4" id="writing" aria-labelledby="writing-heading">
     <div class="home-section-head home-section-head--divided">
-      <h2 class="home-section-title" id="writing-heading">Writing</h2>
+      <h2 class="home-section-title" id="writing-heading">
+        Writing{lang !== 'en' && <span class="sr-only"> · {copy.aboutWritingSub}</span>}
+      </h2>
       <span class="home-section-sub">{copy.aboutWritingSub}</span>
     </div>
 
@@ -328,8 +334,8 @@ const jsonLd = [
               {post.data.cover ? (
                 <img
                   src={post.data.cover}
-                  alt={post.data.title}
-                  loading="eager"
+                  alt={stripMarkdownTitle(post.data.title)}
+                  loading="lazy"
                   decoding="async"
                 />
               ) : (
@@ -340,7 +346,7 @@ const jsonLd = [
             </div>
 
             <div class="writing-content">
-              <h3 class="writing-title">{post.data.title}</h3>
+              <h3 class="writing-title">{stripMarkdownTitle(post.data.title)}</h3>
               <div class="writing-meta">
                 <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
                 <span aria-hidden="true">·</span>
@@ -384,7 +390,9 @@ const jsonLd = [
   <!-- 6. Stack & Focus -->
   <section class="home-col home-section reveal reveal-d5" id="stack" aria-labelledby="stack-heading">
     <div class="home-section-head home-section-head--divided">
-      <h2 class="home-section-title" id="stack-heading">Stack</h2>
+      <h2 class="home-section-title" id="stack-heading">
+        Stack{lang !== 'en' && <span class="sr-only"> · {copy.aboutStackSub}</span>}
+      </h2>
       <span class="home-section-sub">{copy.aboutStackSub}</span>
     </div>
 

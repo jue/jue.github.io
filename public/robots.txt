@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /en/
 
-Sitemap: https://blog.nipao.com/sitemap-index.xml
+# AI & Search Engine Discovery
+# LLMs summary: https://www.nipao.com/llms.txt
+# LLMs full index: https://www.nipao.com/llms-full.txt
+
+Sitemap: https://www.nipao.com/sitemap-index.xml

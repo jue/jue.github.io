@@ -23,7 +23,7 @@ export const SITE = {
         '項劍鋒（項碼士）的技術筆記、工具分享與探索記錄，涵蓋全棧開發、Vue/React、雲端自託管與 AI 編程工作流。',
     },
   },
-  url: 'https://blog.nipao.com',
+  url: 'https://www.nipao.com',
   author: 'Xiang Jianfeng (XiangCodes)',
   twitterHandle: '@nipao',
   defaultOgImage: '/og-default.png',
@@ -33,7 +33,6 @@ export const SITE = {
   locale: 'en_US',
   postsPerPage: 10,
   sameAs: [
-    'https://www.nipao.com/zh/',
     'https://github.com/jue',
     'https://x.com/nipao',
     'https://t.me/xiangcodes',

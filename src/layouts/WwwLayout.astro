@@ -1,7 +1,9 @@
 ---
 import '../styles/www.css';
 import { SITE } from '../config';
+import { HOME_IDENTITY } from '../data/home';
 import { copy, type Locale } from '../data/www/i18n';
+import type { SiteLang } from '../lib/i18n';
 
 interface Props {
   title?: string;
@@ -9,6 +11,7 @@ interface Props {
   keywords?: string;
   noindex?: boolean;
   locale?: Locale;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const { locale = 'en' } = Astro.props;
@@ -18,11 +21,12 @@ const {
   description = t.description,
   keywords = t.keywords,
   noindex = false,
+  jsonLd,
 } = Astro.props;
 
-const site = Astro.site ?? new URL('https://blog.nipao.com');
+const site = Astro.site ?? new URL(SITE.url);
 const canonical = new URL(Astro.url.pathname, site);
-const htmlLangMap: Record<Locale, string> = { en: 'en', zh: 'zh-CN', 'zh-hk': 'zh-HK' };
+const htmlLangMap: Record<Locale, SiteLang> = { en: 'en', zh: 'zh-CN', 'zh-hk': 'zh-HK' };
 const ogLocaleMap: Record<Locale, string> = { en: 'en_US', zh: 'zh_CN', 'zh-hk': 'zh_HK' };
 const socialImageMap: Record<Locale, string> = {
   en: '/www-og-en.png',
@@ -35,16 +39,24 @@ const alternateOgLocales = (Object.entries(ogLocaleMap) as [Locale, string][])
   .filter(([key]) => key !== locale)
   .map(([, value]) => value);
 const socialImage = new URL(socialImageMap[locale], site);
-const structuredData = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: 'nipao',
-  url: canonical.href,
-  description,
-  keywords,
-  inLanguage: htmlLang,
-};
-const serializedStructuredData = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+const jsonLdList = jsonLd
+  ? Array.isArray(jsonLd)
+    ? jsonLd
+    : [jsonLd]
+  : [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        '@id': `${SITE.url}/#website`,
+        name: 'nipao',
+        url: canonical.href,
+        description,
+        keywords,
+        inLanguage: htmlLang,
+      },
+    ];
+const serializeJsonLd = (schema: Record<string, unknown>) =>
+  JSON.stringify(schema).replace(/</g, '\\u003c');
 ---
 <!doctype html>
 <html lang={htmlLang} data-auto-locale={!noindex && locale === 'en' ? 'true' : undefined} class="bg-paper scheme-light scroll-smooth motion-reduce:scroll-auto dark:scheme-dark dark:[--color-paper:#181917] dark:[--color-ink:#eeece3] dark:[--color-muted:#aaa89d] dark:[--color-line:#363831] dark:[--color-rail:#484a41] dark:[--color-surface:#22231f] dark:[--color-panel:#20211d] dark:[--color-soft:#2b2d26] dark:[--color-placeholder:#1c1d19] dark:[--color-faint:#a09b8e]">
@@ -64,7 +76,11 @@ const serializedStructuredData = JSON.stringify(structuredData).replace(/</g, '\
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#181917' : '#faf9f6');
 
-        if (document.documentElement.dataset.autoLocale === 'true' && (window.location.pathname === '/' || window.location.pathname === '/index.html')) {
+        if (
+          document.documentElement.dataset.autoLocale === 'true' &&
+          (window.location.pathname === '/' || window.location.pathname === '/index.html') &&
+          !/bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headless|inspect/i.test(navigator.userAgent || '')
+        ) {
           let fromSameOrigin = false;
           if (document.referrer) {
             try {
@@ -80,21 +96,16 @@ const serializedStructuredData = JSON.stringify(structuredData).replace(/</g, '\
               if (v === 'zh' || v === 'zh-cn' || v === 'zh-hans') return 'zh';
               return null;
             };
-            let savedLocale = null;
+            let explicitLocale = null;
             try {
-              savedLocale = normalizeLocale(localStorage.getItem('nipao-locale'))
-                ?? normalizeLocale(localStorage.getItem('nipao-lang'));
-            } catch { /* Fall back to system language if storage is unavailable. */ }
-            const systemLanguage = navigator.languages?.[0] || navigator.language || '';
-            const systemLocale = /^zh-(?:hant|hk|mo|tw)(?:-|$)/i.test(systemLanguage)
-              ? 'zh-hk'
-              : /^zh(?:-|$)/i.test(systemLanguage) ? 'zh' : 'en';
-            const preferredLocale = savedLocale ?? systemLocale;
-            if (preferredLocale === 'zh' || preferredLocale === 'zh-hk') {
-              document.documentElement.style.backgroundColor = dark ? '#181917' : '#faf9f6';
-              document.documentElement.style.visibility = 'hidden';
-              window.addEventListener('pageshow', () => { document.documentElement.style.visibility = ''; }, { once: true });
-              const target = preferredLocale === 'zh-hk' ? '/zh-hk/' : '/zh/';
+              if (localStorage.getItem('nipao-user-lang-explicit') === '1') {
+                explicitLocale =
+                  normalizeLocale(localStorage.getItem('nipao-locale')) ??
+                  normalizeLocale(localStorage.getItem('nipao-lang'));
+              }
+            } catch { /* Keep default root page when storage is unavailable. */ }
+            if (explicitLocale === 'zh' || explicitLocale === 'zh-hk') {
+              const target = explicitLocale === 'zh-hk' ? '/zh-hk/' : '/zh/';
               window.location.replace(`${target}${window.location.search}${window.location.hash}`);
             }
           }
@@ -103,6 +114,7 @@ const serializedStructuredData = JSON.stringify(structuredData).replace(/</g, '\
     </script>
     <meta name="description" content={description} />
     <meta name="keywords" content={keywords} />
+    <meta name="author" content={HOME_IDENTITY.name[htmlLang]} />
     {SITE.verification.google && (
       <meta name="google-site-verification" content={SITE.verification.google} />
     )}
@@ -133,11 +145,16 @@ const serializedStructuredData = JSON.stringify(structuredData).replace(/</g, '\
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SITE.twitterHandle} />
+    <meta name="twitter:creator" content={SITE.twitterHandle} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage.href} />
+    <meta name="twitter:image:alt" content={title} />
     <title>{title}</title>
-    <script type="application/ld+json" set:html={serializedStructuredData} />
+    {jsonLdList.map((schema) => (
+      <script type="application/ld+json" set:html={serializeJsonLd(schema)} />
+    ))}
   </head>
   <body class="min-w-[320px] overflow-x-clip bg-paper font-sans text-ink antialiased selection:bg-orange/15 selection:text-orange">
     <a href="#main" class="sr-only z-50 rounded-md bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{t.skip}</a>
