@@ -158,11 +158,19 @@
 .article-title {
   margin: 14px 0 0;
   font-family: var(--home-font-sans);
-  font-size: clamp(1.625rem, 3.2vw, 2.125rem);
+  font-size: clamp(1.5rem, 2.6vw + 0.5rem, 1.875rem);
   font-weight: 500;
-  line-height: 1.28;
-  letter-spacing: -0.025em;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
   color: var(--home-ink);
+  overflow-wrap: break-word;
+  line-break: strict;
+  text-autospace: normal;
+}
+
+.article-title:lang(en) {
+  line-height: 1.26;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
