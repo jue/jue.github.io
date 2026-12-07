@@ -1,0 +1,19 @@
+---
+import { SITE } from '../../config';
+import BlogListPage from '../../components/BlogListPage.astro';
+import { getAllPosts, getCategories } from '../../lib/posts';
+
+const allPosts = await getAllPosts();
+const categories = getCategories(allPosts);
+const totalPages = Math.max(1, Math.ceil(allPosts.length / SITE.postsPerPage));
+const pagePosts = allPosts.slice(0, SITE.postsPerPage);
+---
+
+<BlogListPage
+  posts={pagePosts}
+  categories={categories}
+  totalCount={allPosts.length}
+  currentPage={1}
+  totalPages={totalPages}
+  lang="en"
+/>

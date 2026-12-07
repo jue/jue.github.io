@@ -1,0 +1,205 @@
+---
+import WwwLayout from '../../layouts/WwwLayout.astro';
+import NipaoWordmark from '../NipaoWordmark.astro';
+import Brand from './Brand.astro';
+import Icon from './Icon.astro';
+import ProjectArt from './ProjectArt.astro';
+import { getProjects, categories, placeholderCount } from '../../data/www/projects';
+import { copy } from '../../data/www/i18n';
+import LanguagePicker from './LanguagePicker.astro';
+import ThemePicker from './ThemePicker.astro';
+import SectionRule from './SectionRule.astro';
+import HeroCanvas from './HeroCanvas.astro';
+
+interface Props {
+  locale: 'en' | 'zh' | 'zh-hk';
+}
+
+const { locale } = Astro.props;
+const t = copy[locale];
+const projects = getProjects(locale);
+const prefix = locale === 'zh-hk' ? '/zh-hk' : locale === 'zh' ? '/zh' : '';
+const home = prefix ? `${prefix}/` : '/';
+const blogHref = `${prefix}/blog/`;
+const aboutHref = `${prefix}/about/`;
+const year = new Date().getUTCFullYear();
+const site = Astro.site ?? new URL('https://blog.nipao.com');
+const canonicalUrl = new URL(Astro.url.pathname, site).href;
+const projectList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: t.collection,
+  url: canonicalUrl,
+  itemListElement: projects.map((project, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: project.name,
+    url: project.href,
+  })),
+};
+const serializedProjectList = JSON.stringify(projectList).replace(/</g, '\\u003c');
+const slotIcons = ['code', 'globe', 'spark', 'cloud', 'image', 'grid'] as const;
+---
+<WwwLayout locale={locale}>
+  <script type="application/ld+json" set:html={serializedProjectList} />
+  <div class="mx-auto flex min-h-dvh max-w-[960px] flex-col">
+    <header class="site-rail site-rail-top relative flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-5 py-5 sm:px-8">
+      <a href={home} aria-label={t.home} class="group inline-flex items-center rounded-sm text-ink outline-offset-8 focus-visible:outline-2 focus-visible:outline-orange"><Brand locale={locale} /></a>
+      <div class="flex items-center gap-3 sm:gap-4">
+        <nav aria-label={t.navigation} class="flex items-center gap-3 text-xs sm:gap-4">
+          <a href="#projects" class="transition-colors hover:text-orange">{t.discover}</a>
+          <a href={blogHref} class="text-muted transition-colors hover:text-orange">{t.blog}</a>
+          <a href={aboutHref} class="text-muted transition-colors hover:text-orange">{t.about}</a>
+        </nav>
+        <span class="h-3.5 w-px bg-line" aria-hidden="true"></span>
+        <div class="flex items-center gap-1">
+          <LanguagePicker locale={locale} />
+          <ThemePicker locale={locale} />
+        </div>
+      </div>
+      <SectionRule position="bottom" />
+    </header>
+
+    <main id="main" class="flex flex-1 flex-col">
+      <section class="site-rail relative px-5 pt-12 pb-10 sm:px-8 sm:pt-12 sm:pb-10">
+        <div class="flex items-center justify-between gap-6">
+          <div class="relative z-10 min-w-0 max-w-[520px] flex-1">
+            <p class="mb-5 flex items-center gap-2.5 font-mono text-[10px] tracking-[2px] text-muted"><span class="size-1.5 rounded-full bg-orange"></span>A LITTLE LAB, A WORLD OF POSSIBILITIES</p>
+            <h1 class="text-[39px] leading-[1.35] font-semibold tracking-[-1.8px] sm:text-[46px] sm:tracking-[-2.5px]">{t.headline[0]}<br /><span class="text-orange">{t.headline[1]}</span></h1>
+            <p class="mt-5 max-w-lg text-[14px] leading-[1.95] text-muted sm:text-[15px]">{t.intro[0]}<br class="hidden sm:block" />{t.intro[1]}</p>
+            <a href="#projects" class="mt-7 inline-flex items-center gap-5 rounded-md bg-ink px-4 py-2.5 text-[12px] font-medium text-paper transition-colors hover:bg-orange focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange">{t.explore} <Icon name="right" class="size-3.5" /></a>
+          </div>
+
+          <HeroCanvas class="h-[244px] w-[244px] shrink-0 min-[800px]:h-[272px] min-[800px]:w-[272px] min-[900px]:h-[296px] min-[900px]:w-[296px]" />
+        </div>
+
+        <div class="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] text-muted sm:gap-x-6 sm:text-[11px]">
+          <span class="flex items-center gap-1.5"><Icon name="grid" class="size-3" /> {t.independent}</span>
+          <span class="text-line" aria-hidden="true">/</span>
+          <span class="flex items-center gap-1.5"><Icon name="globe" class="size-3.5" /> {t.browser}</span>
+          <span class="hidden text-line sm:inline" aria-hidden="true">/</span>
+          <span class="hidden items-center gap-1.5 sm:flex"><Icon name="spark" class="size-3.5" /> {t.curious}</span>
+        </div>
+        <SectionRule position="bottom" />
+      </section>
+
+      <section id="projects" aria-labelledby="projects-title" class="site-rail relative flex-1 scroll-mt-5 px-5 py-9 sm:px-8 sm:py-10">
+        <div class="flex flex-wrap items-end justify-between gap-5">
+          <div><p class="mb-2 font-mono text-[9px] tracking-[2px] text-muted">THE PROJECT COLLECTION</p><h2 id="projects-title" class="flex items-center gap-3 text-[23px] font-semibold tracking-tight">{t.collection}<span class="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-normal text-muted">0{projects.length}</span></h2></div>
+          <div class="relative w-full sm:w-[236px]">
+            <span class="pointer-events-none absolute top-3 left-3 text-muted"><Icon name="search" class="size-3.5" /></span>
+            <input id="project-search" type="search" aria-label={t.searchLabel} placeholder={t.searchPlaceholder} autocomplete="off" class="h-10 w-full rounded-md border border-line bg-surface/60 pr-10 pl-9 text-xs outline-none transition focus:border-orange/60 focus:ring-2 focus:ring-orange/10" />
+            <kbd class="pointer-events-none absolute top-3 right-3 hidden font-mono text-[10px] text-faint sm:block">/</kbd>
+          </div>
+        </div>
+        <div class="relative mt-6 mb-5 flex flex-wrap items-center justify-between gap-3 pb-4">
+          <div class="flex flex-wrap gap-1" role="group" aria-label={t.filterLabel}>
+            {categories.map((category, index) => <button type="button" data-category={category} aria-pressed={index === 0 ? 'true' : 'false'} class="cursor-pointer rounded-md border border-transparent px-3 py-1.5 text-[11px] text-muted transition hover:bg-surface aria-pressed:border-[#ed632d20] aria-pressed:bg-[#fff0e6] aria-pressed:text-[#c54f20] dark:aria-pressed:bg-orange/15 dark:aria-pressed:text-[#ffa273] focus-visible:outline-2 focus-visible:outline-orange">{t.categories[category]}{index === 0 && <span class="ml-1.5 font-mono text-[9px]">{projects.length}</span>}</button>)}
+          </div>
+          <p id="project-count" class="font-mono text-[9px] tracking-wide text-muted" aria-live="polite" data-locale={locale}>{t.count(projects.length, false)}</p>
+          <span aria-hidden="true" class="site-rule pointer-events-none absolute inset-x-0 bottom-0"></span>
+        </div>
+
+        <div id="project-grid" class="grid grid-cols-1 gap-4 min-[540px]:grid-cols-2 sm:gap-5">
+          {projects.map((project, index) => (
+            <a href={project.href} target="_blank" rel="noopener noreferrer" data-project-card data-category={project.category} data-search={`${project.name} ${project.english} ${project.description} ${project.tags.join(' ')}`} class="group flex min-h-[208px] flex-col rounded-xl border border-line bg-surface/70 p-3 transition duration-200 hover:-translate-y-1 hover:border-orange/40 hover:bg-surface hover:shadow-[0_8px_24px_#52473709] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange motion-reduce:transform-none motion-reduce:transition-none">
+              <ProjectArt type={project.artwork} />
+              <div class="mt-2.5">
+                <div class="flex items-center justify-between"><h3 class="m-0 text-[15px] leading-[18px] font-semibold tracking-tight">{project.name}</h3><span class="text-[#a5a298] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-orange motion-reduce:transform-none"><Icon name="arrow" class="size-4" /></span></div>
+                <p class="m-0 mt-0.5 text-[11px] leading-[14px] text-muted">{project.description}</p>
+              </div>
+              <div class="mt-auto flex items-center justify-between pt-2"><span class="flex gap-1.5">{project.tags.map(tag => <span class="rounded-sm bg-soft px-1.5 py-0.5 text-[9px] text-muted">{tag}</span>)}</span><span class="font-mono text-[9px] text-faint">0{index + 1}</span></div>
+            </a>
+          ))}
+          {Array.from({ length: placeholderCount }, (_, index) => (
+            <div data-placeholder class="relative flex min-h-[170px] flex-col justify-between overflow-hidden rounded-xl border border-dashed border-line bg-placeholder/45 p-5 min-[740px]:min-h-[170px]">
+              <div class="flex items-center justify-between"><span class="font-mono text-[9px] tracking-[1px] text-faint">OPEN SLOT / 0{index + projects.length + 1}</span><Icon name="plus" class="size-3.5 text-faint" /></div>
+              <div><span class="mb-3 flex size-8 items-center justify-center rounded-lg border border-line text-faint"><Icon name={slotIcons[index % slotIcons.length]} class="size-4" /></span><h3 class="text-[13px] font-medium text-muted">{t.nextIdea}</h3><p class="mt-1.5 text-[10px] leading-5 text-faint">{t.moreProjects}</p></div>
+              <span class="absolute right-5 bottom-5 rounded border border-line px-1.5 py-0.5 text-[8px] text-faint">{t.placeholder}</span>
+            </div>
+          ))}
+        </div>
+        <div id="empty-state" hidden class="rounded-xl border border-dashed border-line px-5 py-14 text-center"><span class="mx-auto mb-4 flex size-10 items-center justify-center rounded-full bg-surface text-muted"><Icon name="search" /></span><p class="text-sm font-medium">{t.emptyTitle}</p><p class="mt-2 text-xs text-muted">{t.emptyDescription}</p><button id="reset-search" type="button" class="mt-5 cursor-pointer rounded-md bg-ink px-4 py-2 text-xs text-paper hover:bg-orange">{t.reset}</button></div>
+        <p class="mt-5 flex items-center justify-center gap-2 font-mono text-[9px] tracking-wide text-faint"><span class="site-rule w-6"></span> SMALL THINGS, MADE WITH CARE <span class="site-rule w-6"></span></p>
+      </section>
+
+      <section id="about" aria-labelledby="about-title" class="site-rail relative scroll-mt-5 bg-panel/50 px-5 py-9 sm:px-8">
+        <SectionRule position="top" />
+        <div class="flex flex-col justify-between gap-5">
+          <div class="flex items-start gap-4"><span class="mt-1 flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#e7daca] bg-[#faf3e8] text-[#b79b73] dark:border-line dark:bg-soft"><Icon name="spark" class="size-5" /></span><div><h2 id="about-title" class="text-[16px] font-semibold">{t.aboutTitle}</h2><p class="mt-2 max-w-xl text-[12px] leading-6 text-muted">{t.aboutDescription}</p></div></div>
+          <span class="shrink-0 self-start rounded-md border border-line bg-paper px-3 py-2 font-mono text-[10px] text-muted">Always a work in progress <span class="ml-2 text-orange">↗</span></span>
+        </div>
+      </section>
+    </main>
+    <footer class="site-rail site-rail-bottom relative px-5 py-6 sm:px-8">
+      <SectionRule position="top" />
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <a href={home} aria-label={t.home} class="group inline-flex items-center rounded-sm text-ink outline-offset-4 focus-visible:outline-2 focus-visible:outline-orange"><NipaoWordmark class="h-[18px] w-auto" /></a>
+        <span class="text-[10px] text-muted">© {year} {t.copyright}</span>
+      </div>
+      <div class="mt-4 flex items-center justify-between gap-3 text-[10px] text-faint">
+        <span class="flex items-center gap-1.5"><Icon name="cloud" class="size-3.5 text-orange" /> Built for the open web</span>
+        <a href="#main" class="hover:text-orange">{t.backToTop} ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const search = document.querySelector<HTMLInputElement>('#project-search');
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-category][aria-pressed]');
+    const cards = document.querySelectorAll<HTMLAnchorElement>('[data-project-card]');
+    const placeholders = document.querySelectorAll<HTMLElement>('[data-placeholder]');
+    const emptyState = document.querySelector<HTMLElement>('#empty-state');
+    const count = document.querySelector<HTMLElement>('#project-count');
+    let activeCategory = '全部';
+    const currentLocale = count?.dataset.locale ?? 'en';
+
+    function filterProjects() {
+      const query = search?.value.trim().toLocaleLowerCase() ?? '';
+      let visibleCount = 0;
+      cards.forEach(card => {
+        const matches = (activeCategory === '全部' || card.dataset.category === activeCategory)
+          && (card.dataset.search ?? '').toLocaleLowerCase().includes(query);
+        card.hidden = !matches;
+        if (matches) visibleCount++;
+      });
+      placeholders.forEach(slot => { slot.hidden = !!query || activeCategory !== '全部'; });
+      if (emptyState) emptyState.hidden = visibleCount > 0;
+      if (count) {
+        const filtered = !!query || activeCategory !== '全部';
+        count.textContent = currentLocale === 'en'
+          ? `${visibleCount} PROJECT${visibleCount === 1 ? '' : 'S'}${filtered ? ' FOUND' : ' · MORE TO COME'}`
+          : currentLocale === 'zh-hk'
+            ? filtered ? `找到 ${visibleCount} 個項目` : `${visibleCount} 個項目 · 持續更新`
+            : filtered ? `找到 ${visibleCount} 个项目` : `${visibleCount} 个项目 · 持续更新`;
+      }
+    }
+
+    buttons.forEach(button => button.addEventListener('click', () => {
+      activeCategory = button.dataset.category ?? '全部';
+      buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      filterProjects();
+    }));
+    search?.addEventListener('input', filterProjects);
+    document.querySelector('#reset-search')?.addEventListener('click', () => {
+      if (search) search.value = '';
+      activeCategory = '全部';
+      buttons.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.category === '全部')));
+      filterProjects();
+      search?.focus();
+    });
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey
+        && !(target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)))) {
+        event.preventDefault();
+        search?.focus();
+      }
+      if (event.key === 'Escape' && document.activeElement === search) {
+        if (search) search.value = '';
+        filterProjects();
+        search?.blur();
+      }
+    });
+  </script>
+</WwwLayout>

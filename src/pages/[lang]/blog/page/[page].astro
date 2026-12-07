@@ -1,13 +1,13 @@
 ---
-import { SITE } from '../../../config';
-import BlogListPage from '../../../components/BlogListPage.astro';
-import { NON_DEFAULT_ROUTE_LANGS, type SiteLang } from '../../../lib/i18n';
+import { SITE } from '../../../../config';
+import BlogListPage from '../../../../components/BlogListPage.astro';
+import { NON_DEFAULT_ROUTE_LANGS, type SiteLang } from '../../../../lib/i18n';
 import {
   getAllPosts,
   getCategories,
   type BlogPost,
   type CategoryInfo,
-} from '../../../lib/posts';
+} from '../../../../lib/posts';
 
 export async function getStaticPaths() {
   const allPosts = await getAllPosts();

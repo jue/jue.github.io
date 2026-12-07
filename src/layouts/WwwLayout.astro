@@ -1,0 +1,146 @@
+---
+import '../styles/www.css';
+import { SITE } from '../config';
+import { copy, type Locale } from '../data/www/i18n';
+
+interface Props {
+  title?: string;
+  description?: string;
+  keywords?: string;
+  noindex?: boolean;
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = copy[locale];
+const {
+  title = t.title,
+  description = t.description,
+  keywords = t.keywords,
+  noindex = false,
+} = Astro.props;
+
+const site = Astro.site ?? new URL('https://blog.nipao.com');
+const canonical = new URL(Astro.url.pathname, site);
+const htmlLangMap: Record<Locale, string> = { en: 'en', zh: 'zh-CN', 'zh-hk': 'zh-HK' };
+const ogLocaleMap: Record<Locale, string> = { en: 'en_US', zh: 'zh_CN', 'zh-hk': 'zh_HK' };
+const socialImageMap: Record<Locale, string> = {
+  en: '/www-og-en.png',
+  zh: '/www-og.png',
+  'zh-hk': '/www-og-hk.png',
+};
+const htmlLang = htmlLangMap[locale];
+const ogLocale = ogLocaleMap[locale];
+const alternateOgLocales = (Object.entries(ogLocaleMap) as [Locale, string][])
+  .filter(([key]) => key !== locale)
+  .map(([, value]) => value);
+const socialImage = new URL(socialImageMap[locale], site);
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'nipao',
+  url: canonical.href,
+  description,
+  keywords,
+  inLanguage: htmlLang,
+};
+const serializedStructuredData = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+---
+<!doctype html>
+<html lang={htmlLang} data-auto-locale={!noindex && locale === 'en' ? 'true' : undefined} class="bg-paper scheme-light scroll-smooth motion-reduce:scroll-auto dark:scheme-dark dark:[--color-paper:#181917] dark:[--color-ink:#eeece3] dark:[--color-muted:#aaa89d] dark:[--color-line:#363831] dark:[--color-rail:#484a41] dark:[--color-surface:#22231f] dark:[--color-panel:#20211d] dark:[--color-soft:#2b2d26] dark:[--color-placeholder:#1c1d19] dark:[--color-faint:#a09b8e]">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf9f6" />
+    <script is:inline>
+      (() => {
+        let theme = 'system';
+        try {
+          const saved = localStorage.getItem('nipao-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch { /* Use the system theme if storage is unavailable. */ }
+        const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#181917' : '#faf9f6');
+
+        if (document.documentElement.dataset.autoLocale === 'true' && (window.location.pathname === '/' || window.location.pathname === '/index.html')) {
+          let fromSameOrigin = false;
+          if (document.referrer) {
+            try {
+              fromSameOrigin = new URL(document.referrer).origin === window.location.origin;
+            } catch { /* Ignore malformed referrer. */ }
+          }
+          if (!fromSameOrigin) {
+            const normalizeLocale = (value) => {
+              if (!value) return null;
+              const v = String(value).trim().toLowerCase();
+              if (v === 'en') return 'en';
+              if (v === 'zh-hk' || v === 'zh-hant' || v === 'zh-tw') return 'zh-hk';
+              if (v === 'zh' || v === 'zh-cn' || v === 'zh-hans') return 'zh';
+              return null;
+            };
+            let savedLocale = null;
+            try {
+              savedLocale = normalizeLocale(localStorage.getItem('nipao-locale'))
+                ?? normalizeLocale(localStorage.getItem('nipao-lang'));
+            } catch { /* Fall back to system language if storage is unavailable. */ }
+            const systemLanguage = navigator.languages?.[0] || navigator.language || '';
+            const systemLocale = /^zh-(?:hant|hk|mo|tw)(?:-|$)/i.test(systemLanguage)
+              ? 'zh-hk'
+              : /^zh(?:-|$)/i.test(systemLanguage) ? 'zh' : 'en';
+            const preferredLocale = savedLocale ?? systemLocale;
+            if (preferredLocale === 'zh' || preferredLocale === 'zh-hk') {
+              document.documentElement.style.backgroundColor = dark ? '#181917' : '#faf9f6';
+              document.documentElement.style.visibility = 'hidden';
+              window.addEventListener('pageshow', () => { document.documentElement.style.visibility = ''; }, { once: true });
+              const target = preferredLocale === 'zh-hk' ? '/zh-hk/' : '/zh/';
+              window.location.replace(`${target}${window.location.search}${window.location.hash}`);
+            }
+          }
+        }
+      })();
+    </script>
+    <meta name="description" content={description} />
+    <meta name="keywords" content={keywords} />
+    {SITE.verification.google && (
+      <meta name="google-site-verification" content={SITE.verification.google} />
+    )}
+    <meta name="msvalidate.01" content={SITE.verification.bing} />
+    <meta name="baidu-site-verification" content={SITE.verification.baidu} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical.href} />
+    {!noindex && <>
+      <link rel="alternate" hreflang="en" href={new URL('/', site).href} />
+      <link rel="alternate" hreflang="zh-Hans" href={new URL('/zh/', site).href} />
+      <link rel="alternate" hreflang="zh-Hant" href={new URL('/zh-hk/', site).href} />
+      <link rel="alternate" hreflang="x-default" href={new URL('/', site).href} />
+    </>}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="nipao" href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={ogLocale} />
+    {alternateOgLocales.map(altLocale => <meta property="og:locale:alternate" content={altLocale} />)}
+    <meta property="og:site_name" content="nipao" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:image" content={socialImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage.href} />
+    <title>{title}</title>
+    <script type="application/ld+json" set:html={serializedStructuredData} />
+  </head>
+  <body class="min-w-[320px] overflow-x-clip bg-paper font-sans text-ink antialiased selection:bg-orange/15 selection:text-orange">
+    <a href="#main" class="sr-only z-50 rounded-md bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{t.skip}</a>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,87 @@
+---
+interface Props { type: string; }
+const { type } = Astro.props;
+---
+{type === 'image' && (
+  <div class="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-lg bg-[#f1f0e9]" aria-hidden="true">
+    <div class="absolute inset-0 bg-[radial-gradient(#d7d5c9_0.7px,transparent_0.7px)] bg-size-[12px_12px] opacity-65"></div>
+    <div class="absolute h-[94px] w-[124px] -translate-x-12 rotate-[-13deg] min-[740px]:scale-110 rounded-md border border-[#dcd9ce] bg-[#fdfbf5] p-1.5 shadow-sm">
+      <div class="relative h-full overflow-hidden rounded-xs bg-[#e8d8bd]"><span class="absolute top-3 right-4 size-5 rounded-full bg-[#fff5d7]"></span><span class="absolute -bottom-10 -left-5 size-28 rotate-45 rounded-2xl bg-[#b9a78a]"></span></div>
+    </div>
+    <div class="relative h-[104px] w-[140px] translate-x-5 rotate-[7deg] min-[740px]:scale-110 rounded-md border border-[#d9dfd2] bg-white p-1.5 shadow-[0_6px_12px_#354a3520]">
+      <div class="relative h-full overflow-hidden rounded-xs bg-[#dce8e1]"><span class="absolute top-3 left-5 size-6 rounded-full bg-[#fffef1]"></span><span class="absolute -right-6 -bottom-14 size-32 rotate-45 rounded-2xl bg-[#9eb5a4]"></span><span class="absolute -bottom-17 -left-4 size-32 rotate-45 rounded-2xl bg-[#6c8e7b]"></span></div>
+    </div>
+    <span class="absolute right-7 bottom-5 rounded-md border border-white bg-white/90 px-2 py-1 font-mono text-[9px] text-[#587060] shadow-xs">picture-perfect ↗</span>
+  </div>
+)}
+{type === 'game' && (
+  <div class="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-lg bg-[#292e29]" aria-hidden="true">
+    <div class="absolute inset-0 bg-[linear-gradient(#ffffff07_1px,transparent_1px),linear-gradient(90deg,#ffffff07_1px,transparent_1px)] bg-size-[20px_20px]"></div>
+    <div class="absolute size-30 rounded-full border border-[#829271]/20"></div><div class="absolute size-20 rounded-full border border-[#829271]/20"></div>
+    <span class="absolute top-4 left-4 font-mono text-[8px] tracking-[2px] text-[#bac4a9]">EST. 2000 / REIMAGINED</span>
+    <svg class="relative h-32 w-52 drop-shadow-[0_6px_4px_#0003]" viewBox="0 0 180 100" fill="none"><path d="m30 56 27-16h65l29 19-20 20H50L30 56Z" fill="#738064"/><path d="m30 56 29 9h92l-20 14H50L30 56Z" fill="#414b3b"/><path d="M58 63h74l-9 13H51l7-13Z" fill="#252d24"/><path d="M64 42 73 24h37l14 18H64Z" fill="#99a485"/><path d="M73 24h37l14 18H91L73 24Z" fill="#808e6e"/><path d="m104 29 52-14 3 7-48 17" fill="#b5bea4"/><path d="m156 15 5-2 3 8-5 1" fill="#727f61"/><path d="m83 29 2 4 5 .5-3.5 3 1 4.5-4-2.5-4 2.5 1-4.5-3.5-3 5-.5 1.5-4Z" fill="#e97850"/><path d="M59 70h60" stroke="#99a485" stroke-width="2" stroke-dasharray="4 5"/></svg>
+    <span class="absolute right-4 bottom-3 font-mono text-[8px] tracking-wider text-[#bac4a9]">READY, COMMANDER.</span>
+    <span class="absolute top-4 right-4 size-1.5 rounded-full bg-[#e98660]"></span>
+  </div>
+)}
+{type === 'education' && (
+  <div class="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-lg bg-[#eceef5]" aria-hidden="true">
+    <div class="absolute inset-0 bg-[radial-gradient(#bfc3d4_0.7px,transparent_0.7px)] bg-size-[12px_12px] opacity-60"></div>
+    <div class="absolute size-28 rounded-full border border-[#d5d8e6]"></div><div class="absolute size-40 rounded-full border border-[#d5d8e6]/65"></div>
+    <div class="relative flex h-16 w-56 -rotate-6 items-center gap-3 rounded-lg border border-white bg-white/95 px-4 shadow-[0_8px_20px_#707d9c20]">
+      <span class="flex size-7 items-center justify-center rounded-full bg-[#eef0f8] text-[#777eaa]"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 6 5 12 0 18-5-6-5-12 0-18Z"/></svg></span>
+      <span class="font-mono text-sm tracking-tight text-[#6a7392]">@<span class="text-[#313a62]">jue.edu.ci</span></span><span class="ml-auto text-[#a3a9bf]">↗</span>
+    </div>
+    <span class="absolute top-5 right-9 rotate-12 text-xl text-[#8b93b4]">✦</span><span class="absolute bottom-5 left-10 text-xs text-[#a9b0c7]">✧</span>
+  </div>
+)}
+{type === 'markpage' && (
+  <div class="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-lg bg-[#f4efe7]" aria-hidden="true">
+    <div class="absolute inset-0 bg-[radial-gradient(#d3c9b9_0.7px,transparent_0.7px)] bg-size-[12px_12px] opacity-65"></div>
+    <div class="absolute h-[108px] w-[156px] -translate-x-5 translate-y-1 -rotate-6 rounded-lg border border-[#dfd7c9] bg-[#fbf8f2] p-3 shadow-xs">
+      <div class="font-mono text-[9px] text-[#a59b8b]"># Hello</div>
+      <div class="mt-2 h-1.5 w-20 rounded-full bg-[#e5ded1]"></div>
+      <div class="mt-1.5 h-1.5 w-24 rounded-full bg-[#ece6db]"></div>
+      <div class="mt-1.5 h-1.5 w-14 rounded-full bg-[#ece6db]"></div>
+    </div>
+    <div class="relative h-[112px] w-[168px] translate-x-6 rotate-3 rounded-lg border border-white bg-white/95 p-3.5 shadow-[0_8px_20px_#6e5a3c18]">
+      <div class="flex items-center gap-1.5">
+        <span class="size-2 rounded-full bg-[#ed632d]"></span>
+        <span class="h-2 w-16 rounded-full bg-[#252520]"></span>
+      </div>
+      <div class="mt-2.5 h-1.5 w-full rounded-full bg-[#e6e2d8]"></div>
+      <div class="mt-1.5 h-1.5 w-4/5 rounded-full bg-[#efece4]"></div>
+      <div class="mt-2.5 rounded-sm bg-[#faf8f4] px-2 py-1 font-mono text-[8px] text-[#77766e]">MD → PAGE</div>
+    </div>
+    <span class="absolute right-6 bottom-4 rounded-md border border-white bg-white/95 px-2 py-1 font-mono text-[9px] text-[#6d6253] shadow-xs">markpage.xyz ↗</span>
+  </div>
+)}
+{type === 'bimgo' && (
+  <div class="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-lg bg-[#1e242d]" aria-hidden="true">
+    <div class="absolute inset-0 bg-[linear-gradient(#8fb3d914_1px,transparent_1px),linear-gradient(90deg,#8fb3d914_1px,transparent_1px)] bg-size-[18px_18px]"></div>
+    <span class="absolute top-4 left-4 font-mono text-[8px] tracking-[2px] text-[#8fa4bd]">BIM / AI ENGINE</span>
+    <span class="absolute top-4 right-4 size-1.5 rounded-full bg-[#ed632d]"></span>
+    <svg class="relative h-32 w-52 drop-shadow-[0_6px_10px_#0004]" viewBox="0 0 180 100" fill="none">
+      <path d="M90 86 34 58 90 30 146 58Z" fill="#252e3a" stroke="#5c7694" stroke-width="0.75" stroke-opacity="0.45"/>
+      <path d="M42 56 90 80v5L42 61Z" fill="#222b38"/>
+      <path d="M90 80 138 56v5L90 85Z" fill="#181f29"/>
+      <path d="M90 80 42 56 90 32 138 56Z" fill="#2c3747"/>
+      <path d="M52 20 84 36v26L52 46Z" fill="#3c5068"/>
+      <path d="M84 36 108 24v26L84 62Z" fill="#2e3e52"/>
+      <path d="M84 36 52 20 76 8 108 24Z" fill="#5a7391"/>
+      <path d="M52 33 84 49 108 37" stroke="#9ec5e8" stroke-width="0.9" stroke-opacity="0.65"/>
+      <path d="M92 32v26M100 28v26" stroke="#9ec5e8" stroke-width="0.75" stroke-opacity="0.35"/>
+      <path d="M78 49 100 60v14L78 63Z" fill="#4a6480"/>
+      <path d="M100 60 126 47v14L100 74Z" fill="#364b63"/>
+      <path d="M100 60 78 49 104 36 126 47Z" fill="#7494b8"/>
+      <path d="M82 55 96 62" stroke="#b6dcff" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M34 58 24 63M146 58 156 63" stroke="#6b88ab" stroke-width="0.8" stroke-dasharray="2 2" stroke-opacity="0.5"/>
+      <circle cx="104" cy="36" r="6" stroke="#ed632d" stroke-width="1" stroke-dasharray="2 2" stroke-opacity="0.85"/>
+      <circle cx="104" cy="36" r="2.3" fill="#ed632d"/>
+      <path d="M109 31 120 20h17" stroke="#ed632d" stroke-width="1" stroke-opacity="0.85"/>
+      <circle cx="138" cy="20" r="1.5" fill="#ed632d"/>
+    </svg>
+    <span class="absolute bottom-3.5 left-4 font-mono text-[8px] tracking-wider text-[#788da6]">RVT · IFC · DWG</span>
+    <span class="absolute right-4 bottom-3 rounded-md border border-[#ffffff18] bg-[#2a3340]/90 px-2 py-0.5 font-mono text-[9px] text-[#c8d6e5]">bimgo.net ↗</span>
+  </div>
+)}

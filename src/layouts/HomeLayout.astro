@@ -82,8 +82,12 @@ const langSwitchUrls = localizedBasePath
   : null;
 
 const homeHref = isLocalizedRoute ? localizePath('/', lang) : '/';
+const blogHref = isLocalizedRoute ? localizePath('/blog/', lang) : '/blog/';
 const archiveHref = isLocalizedRoute ? localizePath('/archive/', lang) : '/archive/';
 const aboutHref = isLocalizedRoute ? localizePath('/about/', lang) : '/about/';
+const isBlogNavActive =
+  localizedBasePath === '/blog/' || Boolean(localizedBasePath?.startsWith('/blog/page/'));
+const isAboutNavActive = localizedBasePath === '/about/';
 
 const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const serializeJsonLd = (schema: Record<string, unknown>) =>
@@ -179,6 +183,9 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           return null;
         };
 
+        const langToWwwLocale = (value) =>
+          value === 'zh-CN' ? 'zh' : value === 'zh-HK' ? 'zh-hk' : 'en';
+
         const params = new URLSearchParams(window.location.search);
         const legacyQueryLang = normalizeLang(params.get('lang'));
 
@@ -187,6 +194,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           if (legacyQueryLang && langSwitchUrls && langSwitchUrls[legacyQueryLang]) {
             try {
               localStorage.setItem('nipao-lang', legacyQueryLang);
+              localStorage.setItem('nipao-locale', langToWwwLocale(legacyQueryLang));
               localStorage.removeItem('nipao-about-lang');
             } catch {}
             const target = langSwitchUrls[legacyQueryLang];
@@ -198,6 +206,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           document.documentElement.dataset.siteLang = routeLang;
           try {
             localStorage.setItem('nipao-lang', routeLang);
+            localStorage.setItem('nipao-locale', langToWwwLocale(routeLang));
             localStorage.removeItem('nipao-about-lang');
           } catch {}
         } else {
@@ -212,7 +221,9 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           let storedLang = null;
           try {
             storedLang = normalizeLang(
-              localStorage.getItem('nipao-lang') || localStorage.getItem('nipao-about-lang')
+              localStorage.getItem('nipao-lang') ||
+                localStorage.getItem('nipao-locale') ||
+                localStorage.getItem('nipao-about-lang')
             );
           } catch {}
           const uiLang = legacyQueryLang || pathHint || storedLang || 'en';
@@ -220,6 +231,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           if (legacyQueryLang) {
             try {
               localStorage.setItem('nipao-lang', legacyQueryLang);
+              localStorage.setItem('nipao-locale', langToWwwLocale(legacyQueryLang));
               localStorage.removeItem('nipao-about-lang');
             } catch {}
             if (typeof window.history?.replaceState === 'function') {
@@ -253,6 +265,40 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
         </a>
 
         <div class="home-header-actions">
+          <nav class="home-header-nav" aria-label="Primary">
+            {isLocalizedRoute ? (
+              <>
+                <a
+                  href={blogHref}
+                  class="home-nav-link"
+                  aria-current={isBlogNavActive ? 'page' : undefined}
+                >
+                  {copy.blog}
+                </a>
+                <a
+                  href={aboutHref}
+                  class="home-nav-link"
+                  aria-current={isAboutNavActive ? 'page' : undefined}
+                >
+                  {copy.about}
+                </a>
+              </>
+            ) : (
+              <>
+                <a href="/blog/" data-localize-path="/blog/" class="home-nav-link">
+                  <span data-lang="en">{UI.en.blog}</span>
+                  <span data-lang="zh-CN">{UI['zh-CN'].blog}</span>
+                  <span data-lang="zh-HK">{UI['zh-HK'].blog}</span>
+                </a>
+                <a href="/about/" data-localize-path="/about/" class="home-nav-link">
+                  <span data-lang="en">{UI.en.about}</span>
+                  <span data-lang="zh-CN">{UI['zh-CN'].about}</span>
+                  <span data-lang="zh-HK">{UI['zh-HK'].about}</span>
+                </a>
+              </>
+            )}
+          </nav>
+
           <button
             type="button"
             class="home-icon-btn"
@@ -659,7 +705,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           <div class="footer-colophon-links">
             {isLocalizedRoute ? (
               <>
-                <a href={homeHref}>{copy.posts}</a>
+                <a href={homeHref}>{copy.home}</a>
+                <a href={blogHref}>{copy.posts}</a>
                 <a href={archiveHref}>{copy.archive}</a>
                 <a href={aboutHref}>{copy.about}</a>
                 <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
@@ -670,6 +717,11 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             ) : (
               <>
                 <a href="/" data-localize-path="/">
+                  <span data-lang="en">{UI.en.home}</span>
+                  <span data-lang="zh-CN">{UI['zh-CN'].home}</span>
+                  <span data-lang="zh-HK">{UI['zh-HK'].home}</span>
+                </a>
+                <a href="/blog/" data-localize-path="/blog/">
                   <span data-lang="en">{UI.en.posts}</span>
                   <span data-lang="zh-CN">{UI['zh-CN'].posts}</span>
                   <span data-lang="zh-HK">{UI['zh-HK'].posts}</span>
@@ -762,6 +814,9 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           if (v === 'zh' || v === 'zh-cn' || v === 'cn' || v === 'zh-hans') return 'zh-CN';
           return 'en';
         };
+
+        const langToWwwLocale = (lang) =>
+          lang === 'zh-CN' ? 'zh' : lang === 'zh-HK' ? 'zh-hk' : 'en';
 
         const localizePathClient = (basePath, lang) => {
           const normalized = basePath.startsWith('/') ? basePath : `/${basePath}`;
@@ -985,6 +1040,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
 
           try {
             localStorage.setItem('nipao-lang', lang);
+            localStorage.setItem('nipao-locale', langToWwwLocale(lang));
             localStorage.removeItem('nipao-about-lang');
           } catch {}
 
@@ -1128,6 +1184,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                 if (next) {
                   try {
                     localStorage.setItem('nipao-lang', next);
+                    localStorage.setItem('nipao-locale', langToWwwLocale(next));
                     localStorage.removeItem('nipao-about-lang');
                   } catch {}
                 }
@@ -1154,7 +1211,11 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           });
 
           window.addEventListener('storage', (e) => {
-            if (!isLocalizedRoute && e.key === 'nipao-lang' && e.newValue) {
+            if (
+              !isLocalizedRoute &&
+              (e.key === 'nipao-lang' || e.key === 'nipao-locale') &&
+              e.newValue
+            ) {
               applyClientUiLang(e.newValue);
             }
           });

@@ -1,0 +1,11 @@
+---
+interface Props {
+  position?: 'top' | 'bottom';
+}
+const { position = 'bottom' } = Astro.props;
+const edge = position === 'top' ? 'top-0' : 'bottom-0';
+const translateY = position === 'top' ? '-translate-y-1/2' : 'translate-y-1/2';
+---
+<span aria-hidden="true" class:list={['site-rule pointer-events-none absolute right-2 left-2 z-10', edge]}></span>
+<span aria-hidden="true" class:list={['pointer-events-none absolute left-0 z-20 flex size-4 -translate-x-1/2 items-center justify-center font-mono text-sm leading-none text-rail select-none', edge, translateY]}>+</span>
+<span aria-hidden="true" class:list={['pointer-events-none absolute right-0 z-20 flex size-4 translate-x-1/2 items-center justify-center font-mono text-sm leading-none text-rail select-none', edge, translateY]}>+</span>

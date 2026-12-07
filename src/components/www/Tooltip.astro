@@ -1,0 +1,18 @@
+---
+interface Props {
+  text: string;
+  placement?: 'top' | 'bottom' | 'left';
+}
+const { text, placement = 'bottom' } = Astro.props;
+const positions = {
+  top: 'right-0 bottom-full mb-2 translate-y-1 group-hover/tip:translate-y-0 group-focus-visible/tip:translate-y-0',
+  bottom: 'top-full right-0 mt-2 -translate-y-1 group-hover/tip:translate-y-0 group-focus-visible/tip:translate-y-0',
+  left: 'top-1/2 right-full mr-2 -translate-y-1/2 translate-x-1 group-hover/tip:translate-x-0 group-focus-visible/tip:translate-x-0',
+};
+---
+<span aria-hidden="true" class:list={[
+  'pointer-events-none absolute z-40 rounded-md bg-ink px-2 py-1 text-[11px] leading-tight font-medium whitespace-nowrap text-paper opacity-0 shadow-[0_6px_16px_#0000001c] transition duration-150 delay-100',
+  'group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 group-aria-expanded/tip:opacity-0! group-aria-expanded/tip:delay-0!',
+  'motion-reduce:transition-none',
+  positions[placement],
+]}>{text}</span>

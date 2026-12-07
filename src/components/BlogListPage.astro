@@ -11,8 +11,8 @@ import {
   type CategoryInfo,
 } from '../lib/posts';
 import {
+  buildBreadcrumbJsonLd,
   buildCollectionPageJsonLd,
-  buildWebsiteJsonLd,
   stripMarkdownTitle,
 } from '../lib/seo';
 
@@ -36,7 +36,7 @@ const {
 
 const copy = UI[lang];
 const isFirstPage = currentPage === 1;
-const basePath = isFirstPage ? '/' : `/page/${currentPage}/`;
+const basePath = isFirstPage ? '/blog/' : `/blog/page/${currentPage}/`;
 const pagePath = localizePath(basePath, lang);
 
 const pageTitle = isFirstPage
@@ -47,39 +47,43 @@ const pageDesc = isFirstPage
   : copy.pageDescNumbered(currentPage, totalPages);
 
 const homeHref = localizePath('/', lang);
+const blogHref = localizePath('/blog/', lang);
 const archiveHref = localizePath('/archive/', lang);
 const aboutHref = localizePath('/about/', lang);
-const pageBasePath = localizePath('/page', lang);
+const pageBasePath = localizePath('/blog/page', lang);
 
 const prevUrl =
   currentPage > 1
     ? currentPage === 2
-      ? homeHref
-      : localizePath(`/page/${currentPage - 1}/`, lang)
+      ? blogHref
+      : localizePath(`/blog/page/${currentPage - 1}/`, lang)
     : undefined;
 const nextUrl =
   currentPage < totalPages
-    ? localizePath(`/page/${currentPage + 1}/`, lang)
+    ? localizePath(`/blog/page/${currentPage + 1}/`, lang)
     : undefined;
 
-const jsonLd = isFirstPage
+const breadcrumbItems = isFirstPage
   ? [
-      buildWebsiteJsonLd(lang),
-      buildCollectionPageJsonLd({
-        name: SITE.i18n.fullTitle[lang],
-        description: pageDesc,
-        url: pagePath,
-        posts,
-        lang,
-      }),
+      { name: copy.home, url: homeHref },
+      { name: copy.blog, url: blogHref },
     ]
-  : buildCollectionPageJsonLd({
-      name: pageTitle,
-      description: pageDesc,
-      url: pagePath,
-      posts,
-      lang,
-    });
+  : [
+      { name: copy.home, url: homeHref },
+      { name: copy.blog, url: blogHref },
+      { name: copy.pageLabel(currentPage), url: pagePath },
+    ];
+
+const jsonLd = [
+  buildCollectionPageJsonLd({
+    name: isFirstPage ? SITE.i18n.fullTitle[lang] : pageTitle,
+    description: pageDesc,
+    url: pagePath,
+    posts,
+    lang,
+  }),
+  buildBreadcrumbJsonLd(breadcrumbItems),
+];
 ---
 
 <HomeLayout
@@ -113,7 +117,7 @@ const jsonLd = isFirstPage
     </section>
 
     <nav class="blog-tabs reveal reveal-d1" aria-label={copy.categoriesLabel}>
-      <a href={homeHref} class="blog-tab" aria-current="page">
+      <a href={blogHref} class="blog-tab" aria-current="page">
         <span>{copy.all}</span>
         <span class="blog-tab-count">{totalCount}</span>
       </a>
@@ -191,7 +195,7 @@ const jsonLd = isFirstPage
       currentPage={currentPage}
       totalPages={totalPages}
       basePath={pageBasePath}
-      firstPageUrl={homeHref}
+      firstPageUrl={blogHref}
       lang={lang}
     />
   </div>

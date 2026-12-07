@@ -1,0 +1,569 @@
+---
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+<div
+  class:list={[
+    'relative hidden items-center justify-center select-none min-[740px]:flex',
+    className,
+  ]}
+  aria-hidden="true"
+>
+  <canvas id="hero-scifi-canvas" class="block h-full w-full cursor-crosshair"></canvas>
+</div>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('#hero-scifi-canvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    const root = document.documentElement;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    type Vec3 = { x: number; y: number; z: number };
+    type Edge = [number, number];
+    type Packet = { edgeIndex: number; t: number; speed: number };
+
+    // Fibonacci sphere points for an even geodesic core
+    const NODE_COUNT = 56;
+    const nodes: Vec3[] = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < NODE_COUNT; i++) {
+      const y = 1 - (i / (NODE_COUNT - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = goldenAngle * i;
+      nodes.push({ x: Math.cos(theta) * r, y, z: Math.sin(theta) * r });
+    }
+
+    // Connect nearby nodes into a sci-fi wireframe mesh
+    const edges: Edge[] = [];
+    const MAX_DIST_SQ = 0.62 * 0.62;
+    for (let i = 0; i < NODE_COUNT; i++) {
+      for (let j = i + 1; j < NODE_COUNT; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dz = nodes[i].z - nodes[j].z;
+        if (dx * dx + dy * dy + dz * dz < MAX_DIST_SQ) {
+          edges.push([i, j]);
+        }
+      }
+    }
+
+    // Designated beacon nodes & traveling data packets
+    const beaconIndices = new Set([5, 14, 23, 34, 43, 50]);
+    const packets: Packet[] = Array.from({ length: 7 }, (_, i) => ({
+      edgeIndex: Math.floor((i * edges.length) / 7),
+      t: Math.random(),
+      speed: 0.45 + (i % 3) * 0.18,
+    }));
+
+    // Ambient 3D orbital dust particles
+    const stars = Array.from({ length: 28 }, (_, i) => ({
+      angle: (i / 28) * Math.PI * 2,
+      radius: 1.15 + ((i * 37) % 100) / 140,
+      yOffset: (((i * 53) % 100) / 100 - 0.5) * 1.6,
+      speed: 0.12 + ((i * 19) % 10) * 0.025,
+      size: i % 5 === 0 ? 1.7 : 1.0,
+      orange: i % 9 === 0,
+    }));
+
+    interface Palette {
+      dark: boolean;
+      ink: string;
+      muted: string;
+      rail: string;
+      faint: string;
+      orange: string;
+      paper: string;
+    }
+
+    function readPalette(): Palette {
+      const s = getComputedStyle(root);
+      const get = (name: string, fallback: string) => s.getPropertyValue(name).trim() || fallback;
+      const dark = root.classList.contains('dark');
+      return {
+        dark,
+        ink: get('--color-ink', dark ? '#eeece3' : '#252520'),
+        muted: get('--color-muted', dark ? '#aaa89d' : '#77766e'),
+        rail: get('--color-rail', dark ? '#484a41' : '#c9c4b8'),
+        faint: get('--color-faint', dark ? '#a09b8e' : '#aaa498'),
+        orange: get('--color-orange', '#ed632d'),
+        paper: get('--color-paper', dark ? '#181917' : '#faf9f6'),
+      };
+    }
+
+    function hexToRgba(hex: string, alpha: number): string {
+      const clean = hex.replace('#', '');
+      if (clean.length !== 6 && clean.length !== 3) return hex;
+      const full = clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean;
+      const n = parseInt(full, 16);
+      const r = (n >> 16) & 255;
+      const g = (n >> 8) & 255;
+      const b = n & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function rotateVec(v: Vec3, ax: number, ay: number): Vec3 {
+      // Rotate around Y then X
+      const cosY = Math.cos(ay);
+      const sinY = Math.sin(ay);
+      const x1 = v.x * cosY + v.z * sinY;
+      const z1 = -v.x * sinY + v.z * cosY;
+
+      const cosX = Math.cos(ax);
+      const sinX = Math.sin(ax);
+      const y2 = v.y * cosX - z1 * sinX;
+      const z2 = v.y * sinX + z1 * cosX;
+      return { x: x1, y: y2, z: z2 };
+    }
+
+    function rotateEuler(v: Vec3, rx: number, ry: number, rz: number): Vec3 {
+      const cz = Math.cos(rz);
+      const sz = Math.sin(rz);
+      const x0 = v.x * cz - v.y * sz;
+      const y0 = v.x * sz + v.y * cz;
+      return rotateVec({ x: x0, y: y0, z: v.z }, rx, ry);
+    }
+
+    let palette = readPalette();
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let rafId = 0;
+    let inView = true;
+    let time = 0;
+    let lastTs = 0;
+
+    // Interactive pointer state (normalized -1..1 relative to canvas center)
+    let pointerActive = false;
+    let pointerX = 0;
+    let pointerY = 0;
+    let smoothTiltX = 0;
+    let smoothTiltY = 0;
+
+    function resize() {
+      const rect = canvas!.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width;
+      height = rect.height;
+      canvas!.width = Math.round(width * dpr);
+      canvas!.height = Math.round(height * dpr);
+    }
+
+    function drawFrame(dt: number) {
+      if (!ctx || !width || !height) return;
+
+      time += dt;
+      const targetX = pointerActive ? pointerY * 0.45 : 0;
+      const targetY = pointerActive ? pointerX * 0.45 : 0;
+      smoothTiltX += (targetX - smoothTiltX) * Math.min(1, dt * 6);
+      smoothTiltY += (targetY - smoothTiltY) * Math.min(1, dt * 6);
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const minDim = Math.min(width, height);
+      const R = minDim * 0.255;
+      const fov = 4.2;
+
+      const project = (v: Vec3) => {
+        const s = fov / (fov - v.z);
+        return {
+          x: cx + v.x * R * s,
+          y: cy + v.y * R * s,
+          z: v.z,
+          scale: s,
+        };
+      };
+
+      // 1. Subtle holographic core glow
+      const coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.45);
+      coreGlow.addColorStop(0, hexToRgba(palette.orange, palette.dark ? 0.16 : 0.11));
+      coreGlow.addColorStop(0.55, hexToRgba(palette.orange, palette.dark ? 0.04 : 0.025));
+      coreGlow.addColorStop(1, hexToRgba(palette.orange, 0));
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Outer HUD Dial & Radar Sweep
+      const hudRadius = minDim * 0.43;
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(palette.rail, palette.dark ? 0.9 : 0.95);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([1, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, hudRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner calibrated ring with degree ticks
+      ctx.setLineDash([]);
+      ctx.strokeStyle = hexToRgba(palette.muted, palette.dark ? 0.22 : 0.18);
+      ctx.beginPath();
+      ctx.arc(cx, cy, hudRadius * 0.88, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let deg = 0; deg < 360; deg += 15) {
+        const rad = (deg * Math.PI) / 180 + time * 0.08;
+        const major = deg % 90 === 0;
+        const inner = hudRadius * (major ? 0.83 : 0.86);
+        const outer = hudRadius * (major ? 0.92 : 0.895);
+        ctx.strokeStyle = major
+          ? hexToRgba(palette.orange, 0.7)
+          : hexToRgba(palette.muted, palette.dark ? 0.35 : 0.28);
+        ctx.lineWidth = major ? 1.2 : 0.8;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
+        ctx.lineTo(cx + Math.cos(rad) * outer, cy + Math.sin(rad) * outer);
+        ctx.stroke();
+      }
+
+      // Sweeping radar arc
+      const sweepAngle = time * 0.95;
+      const sweepSpan = 0.72;
+      for (let s = 0; s < 10; s++) {
+        const a0 = sweepAngle - (s / 10) * sweepSpan;
+        const a1 = sweepAngle - ((s + 1) / 10) * sweepSpan;
+        const alpha = (1 - s / 10) * (palette.dark ? 0.12 : 0.08);
+        ctx.fillStyle = hexToRgba(palette.orange, alpha);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, hudRadius * 0.88, a1, a0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = hexToRgba(palette.orange, 0.55);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(
+        cx + Math.cos(sweepAngle) * hudRadius * 0.88,
+        cy + Math.sin(sweepAngle) * hudRadius * 0.88,
+      );
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Ambient 3D stars / particles
+      for (const star of stars) {
+        const a = star.angle + time * star.speed + smoothTiltY * 0.8;
+        const v: Vec3 = {
+          x: Math.cos(a) * star.radius,
+          y: star.yOffset + Math.sin(time * 0.7 + star.angle) * 0.06,
+          z: Math.sin(a) * star.radius,
+        };
+        const p = project(rotateVec(v, smoothTiltX * 0.5, 0));
+        const depthAlpha = Math.max(0.12, Math.min(0.85, (p.z + 1.5) / 2.8));
+        ctx.fillStyle = star.orange
+          ? hexToRgba(palette.orange, depthAlpha * 0.9)
+          : hexToRgba(palette.muted, depthAlpha * (palette.dark ? 0.55 : 0.45));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, star.size * p.scale * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Transform sphere nodes
+      const spinY = time * 0.34 + smoothTiltY;
+      const spinX = Math.sin(time * 0.25) * 0.22 + 0.28 + smoothTiltX;
+      const transformed = nodes.map(n => rotateVec(n, spinX, spinY));
+      const projected = transformed.map(project);
+
+      // Draw geodesic mesh edges sorted by depth
+      const sortedEdges = edges
+        .map(([a, b], idx) => ({
+          idx,
+          a,
+          b,
+          z: (transformed[a].z + transformed[b].z) * 0.5,
+        }))
+        .sort((e1, e2) => e1.z - e2.z);
+
+      for (const edge of sortedEdges) {
+        const pa = projected[edge.a];
+        const pb = projected[edge.b];
+        const front = (edge.z + 1) * 0.5; // 0..1
+        const alpha = palette.dark
+          ? 0.08 + front * 0.34
+          : 0.07 + front * 0.26;
+        ctx.strokeStyle = hexToRgba(palette.ink, alpha);
+        ctx.lineWidth = 0.65 + front * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+      }
+
+      // Update and draw traveling orange data packets along edges
+      for (const packet of packets) {
+        packet.t += dt * packet.speed;
+        if (packet.t >= 1) {
+          packet.t -= 1;
+          packet.edgeIndex = (packet.edgeIndex + 11) % edges.length;
+        }
+        const [a, b] = edges[packet.edgeIndex];
+        const va = transformed[a];
+        const vb = transformed[b];
+        const p: Vec3 = {
+          x: va.x + (vb.x - va.x) * packet.t,
+          y: va.y + (vb.y - va.y) * packet.t,
+          z: va.z + (vb.z - va.z) * packet.t,
+        };
+        const pp = project(p);
+        const front = Math.max(0.2, (p.z + 1) * 0.5);
+        ctx.fillStyle = hexToRgba(palette.orange, 0.35 * front);
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, 4.2 * pp.scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = hexToRgba(palette.orange, 0.95 * front);
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, 1.7 * pp.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 5. Tilted 3D Orbital Rings + Satellite Probe
+      const drawOrbitRing = (
+        radius: number,
+        rx: number,
+        ry: number,
+        rz: number,
+        dashed: boolean,
+        color: string,
+        alpha: number,
+      ) => {
+        const SEGMENTS = 72;
+        ctx.save();
+        ctx.strokeStyle = hexToRgba(color, alpha);
+        ctx.lineWidth = 1;
+        if (dashed) ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= SEGMENTS; i++) {
+          const theta = (i / SEGMENTS) * Math.PI * 2;
+          const pt = rotateEuler(
+            { x: Math.cos(theta) * radius, y: 0, z: Math.sin(theta) * radius },
+            rx + smoothTiltX * 0.7,
+            ry + smoothTiltY * 0.7,
+            rz,
+          );
+          const proj = project(pt);
+          if (i === 0) ctx.moveTo(proj.x, proj.y);
+          else ctx.lineTo(proj.x, proj.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawOrbitRing(1.36, 0.42, 0.25, -0.32, true, palette.muted, palette.dark ? 0.55 : 0.45);
+      drawOrbitRing(1.52, -0.58, -0.15, 0.48, false, palette.orange, palette.dark ? 0.38 : 0.32);
+
+      // Orbiting satellite probe + fading trail on ring 2
+      const satAngle = time * 1.35;
+      const TRAIL_STEPS = 14;
+      for (let s = TRAIL_STEPS; s >= 0; s--) {
+        const theta = satAngle - s * 0.065;
+        const pt = rotateEuler(
+          { x: Math.cos(theta) * 1.52, y: 0, z: Math.sin(theta) * 1.52 },
+          -0.58 + smoothTiltX * 0.7,
+          -0.15 + smoothTiltY * 0.7,
+          0.48,
+        );
+        const proj = project(pt);
+        const fade = 1 - s / TRAIL_STEPS;
+        if (s === 0) {
+          ctx.fillStyle = hexToRgba(palette.orange, 0.28);
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, 7 * proj.scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = palette.orange;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, 2.6 * proj.scale, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = hexToRgba(palette.orange, fade * 0.55);
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, (1.8 * fade + 0.4) * proj.scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 6. Sphere Nodes (depth sorted)
+      const sortedNodes = projected
+        .map((p, i) => ({ p, i }))
+        .sort((a, b) => a.p.z - b.p.z);
+
+      for (const { p, i } of sortedNodes) {
+        const front = (p.z + 1) * 0.5;
+        const isBeacon = beaconIndices.has(i);
+        if (isBeacon) {
+          const pulse = 0.5 + 0.5 * Math.sin(time * 3.2 + i);
+          ctx.strokeStyle = hexToRgba(palette.orange, (0.28 + 0.35 * pulse) * Math.max(0.25, front));
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, (3.8 + pulse * 2.5) * p.scale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = hexToRgba(palette.orange, 0.35 + front * 0.65);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.0 * p.scale, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const alpha = palette.dark ? 0.14 + front * 0.65 : 0.12 + front * 0.55;
+          ctx.fillStyle = hexToRgba(palette.ink, alpha);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, (0.9 + front * 0.9) * p.scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 7. HUD Corner Brackets & Monospace Telemetry Labels
+      const pad = 10;
+      const br = 10;
+      ctx.strokeStyle = hexToRgba(palette.rail, palette.dark ? 0.95 : 1);
+      ctx.lineWidth = 1;
+      const corners: [number, number, number, number][] = [
+        [pad, pad, 1, 1],
+        [width - pad, pad, -1, 1],
+        [pad, height - pad, 1, -1],
+        [width - pad, height - pad, -1, -1],
+      ];
+      for (const [x, y, sx, sy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(x + sx * br, y);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x, y + sy * br);
+        ctx.stroke();
+      }
+
+      const azm = String(Math.round((((spinY * 180) / Math.PI) % 360 + 360) % 360)).padStart(3, '0');
+      const elv = String(Math.round(((spinX * 180) / Math.PI) % 90)).padStart(2, '0');
+      ctx.font = '9px "SFMono-Regular", Consolas, "Liberation Mono", monospace';
+      ctx.fillStyle = hexToRgba(palette.faint, palette.dark ? 0.85 : 0.95);
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.fillText('CORE // 01', pad + 6, pad + 5);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = hexToRgba(palette.orange, 0.85);
+      ctx.fillText(`AZM ${azm}°`, width - pad - 6, pad + 5);
+
+      ctx.textBaseline = 'bottom';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = hexToRgba(palette.faint, palette.dark ? 0.85 : 0.95);
+      ctx.fillText(`ELV +${elv}°`, pad + 6, height - pad - 5);
+
+      ctx.textAlign = 'right';
+      ctx.fillText('IDEAS → THINGS', width - pad - 6, height - pad - 5);
+
+      // 8. Pointer targeting reticle when hovering
+      if (pointerActive) {
+        const px = (pointerX * 0.5 + 0.5) * width;
+        const py = (pointerY * 0.5 + 0.5) * height;
+        ctx.strokeStyle = hexToRgba(palette.orange, 0.55);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(px, py, 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(px - 14, py);
+        ctx.lineTo(px - 5, py);
+        ctx.moveTo(px + 5, py);
+        ctx.lineTo(px + 14, py);
+        ctx.moveTo(px, py - 14);
+        ctx.lineTo(px, py - 5);
+        ctx.moveTo(px, py + 5);
+        ctx.lineTo(px, py + 14);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function loop(ts: number) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      drawFrame(dt);
+      if (inView && !document.hidden && !reducedMotion.matches) {
+        rafId = requestAnimationFrame(loop);
+      } else {
+        rafId = 0;
+      }
+    }
+
+    function start() {
+      if (reducedMotion.matches) {
+        drawFrame(0);
+        return;
+      }
+      if (!rafId && inView && !document.hidden) {
+        lastTs = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+    }
+
+    function stop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    canvas.addEventListener('pointermove', e => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      pointerActive = true;
+      pointerX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      if (reducedMotion.matches) drawFrame(0);
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      pointerActive = false;
+      if (reducedMotion.matches) drawFrame(0);
+    });
+
+    const resizeObserver = new ResizeObserver(() => {
+      resize();
+      if (reducedMotion.matches) drawFrame(0);
+    });
+    resizeObserver.observe(canvas);
+
+    const visibilityObserver = new IntersectionObserver(entries => {
+      inView = entries.some(e => e.isIntersecting);
+      if (inView) start();
+      else stop();
+    });
+    visibilityObserver.observe(canvas);
+
+    const themeObserver = new MutationObserver(() => {
+      palette = readPalette();
+      drawFrame(0);
+    });
+    themeObserver.observe(root, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else start();
+    });
+
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches) {
+        stop();
+        drawFrame(0);
+      } else {
+        start();
+      }
+    });
+
+    resize();
+    start();
+  }
+</script>

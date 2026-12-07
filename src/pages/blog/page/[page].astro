@@ -1,13 +1,13 @@
 ---
 import type { GetStaticPathsOptions, Page } from 'astro';
-import { SITE } from '../../config';
-import BlogListPage from '../../components/BlogListPage.astro';
+import { SITE } from '../../../config';
+import BlogListPage from '../../../components/BlogListPage.astro';
 import {
   getAllPosts,
   getCategories,
   type BlogPost,
   type CategoryInfo,
-} from '../../lib/posts';
+} from '../../../lib/posts';
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   const allPosts = await getAllPosts();

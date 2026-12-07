@@ -1,0 +1,78 @@
+---
+import Icon from './Icon.astro';
+import Tooltip from './Tooltip.astro';
+import { copy, type Locale } from '../../data/www/i18n';
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const t = copy[locale];
+---
+<div id="language-picker" class="relative">
+  <button id="language-trigger" type="button" aria-label={t.language} aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu" class="group/tip relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition hover:bg-soft hover:text-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange">
+    <Icon name={locale} class="size-4" />
+    <Tooltip text={t.language} placement="bottom" />
+  </button>
+  <div id="language-menu" role="menu" aria-label={t.language} aria-hidden="true" inert data-open="false" class="pointer-events-none absolute top-full right-0 z-30 mt-2 flex w-40 origin-top-right scale-95 flex-col gap-px rounded-xl border border-line bg-surface p-1 opacity-0 shadow-[0_12px_32px_#00000018] transition duration-150 data-[open=true]:pointer-events-auto data-[open=true]:scale-100 data-[open=true]:opacity-100 dark:shadow-[0_12px_32px_#00000050] motion-reduce:transition-none">
+    {[
+      { value: 'en', path: '/', label: 'English', lang: 'en', hreflang: 'en' },
+      { value: 'zh', path: '/zh/', label: '简体中文', lang: 'zh-CN', hreflang: 'zh-Hans' },
+      { value: 'zh-hk', path: '/zh-hk/', label: '繁體中文', lang: 'zh-HK', hreflang: 'zh-Hant' },
+    ].map(language => (
+      <a href={language.path} lang={language.lang} hreflang={language.hreflang} role="menuitemradio" aria-checked={locale === language.value ? 'true' : 'false'} tabindex="-1" data-language-option data-locale-option={language.value} class="group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs text-muted outline-none transition hover:bg-soft hover:text-ink focus-visible:bg-soft aria-checked:bg-orange/8 aria-checked:text-orange">
+        <span class="flex items-center gap-2">
+          <Icon name={language.value} class="size-4 shrink-0" />
+          <span>{language.label}</span>
+        </span>
+        {locale === language.value && <Icon name="check" class="size-3.5 shrink-0" />}
+      </a>
+    ))}
+  </div>
+</div>
+<noscript><a href={locale === 'en' ? '/zh/' : '/'} class="text-[11px] text-muted underline">{locale === 'en' ? '简体中文' : 'English'}</a></noscript>
+
+<script>
+  import { initMenu } from '../../utils/www-menu';
+
+  const root = document.documentElement;
+  const { options } = initMenu('#language-picker', '[data-language-option]');
+
+  const localeToLang: Record<'en' | 'zh' | 'zh-hk', 'en' | 'zh-CN' | 'zh-HK'> = {
+    en: 'en',
+    zh: 'zh-CN',
+    'zh-hk': 'zh-HK',
+  };
+
+  function normalizeStoredLocale(value: string | null): 'en' | 'zh' | 'zh-hk' | null {
+    if (!value) return null;
+    const v = value.trim().toLowerCase();
+    if (v === 'en') return 'en';
+    if (v === 'zh-hk' || v === 'zh-hant' || v === 'zh-tw') return 'zh-hk';
+    if (v === 'zh' || v === 'zh-cn' || v === 'zh-hans') return 'zh';
+    return null;
+  }
+
+  function saveLocale(option: HTMLElement) {
+    const nextLocale = option.dataset.localeOption;
+    if (nextLocale !== 'en' && nextLocale !== 'zh' && nextLocale !== 'zh-hk') return;
+    try {
+      localStorage.setItem('nipao-locale', nextLocale);
+      localStorage.setItem('nipao-lang', localeToLang[nextLocale]);
+    } catch { /* Navigation still switches the current page. */ }
+  }
+
+  options.forEach(option => {
+    option.addEventListener('click', () => saveLocale(option));
+    option.addEventListener('auxclick', () => saveLocale(option));
+  });
+
+  const paths: Record<'en' | 'zh' | 'zh-hk', string> = { en: '/', zh: '/zh/', 'zh-hk': '/zh-hk/' };
+
+  window.addEventListener('storage', event => {
+    if (event.key !== 'nipao-locale' && event.key !== 'nipao-lang') return;
+    const nextLocale = normalizeStoredLocale(event.newValue);
+    if (!nextLocale) return;
+    const currentLocale = root.lang === 'zh-HK' ? 'zh-hk' : root.lang.startsWith('zh') ? 'zh' : 'en';
+    if (nextLocale !== currentLocale) {
+      window.location.replace(`${paths[nextLocale]}${window.location.search}${window.location.hash}`);
+    }
+  });
+</script>

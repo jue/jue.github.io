@@ -49,6 +49,7 @@ const jsonLd = [
   buildArticleJsonLd(post, canonicalUrl, ogImage),
   buildBreadcrumbJsonLd([
     { name: UI[contentLang].home, url: localizePath('/', contentLang) },
+    { name: UI[contentLang].blog, url: localizePath('/blog/', contentLang) },
     {
       name: post.data.category,
       url: localizePath(`/category/${post.data.categorySlug}/`, contentLang),
@@ -85,7 +86,7 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
   <div class="article-wrap">
     <div class="home-col reveal">
       <div class="article-back-row">
-        <a href="/" data-localize-path="/" class="article-back">
+        <a href="/blog/" data-localize-path="/blog/" class="article-back">
           <span class="article-back-mask" aria-hidden="true">
             <span class="article-back-track">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -105,9 +106,15 @@ const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
 
         <nav class="article-breadcrumb" aria-label="Breadcrumb">
           <a href="/" data-localize-path="/">
-            <span data-lang="en">Home</span>
-            <span data-lang="zh-CN">首页</span>
-            <span data-lang="zh-HK">首頁</span>
+            <span data-lang="en">{UI.en.home}</span>
+            <span data-lang="zh-CN">{UI['zh-CN'].home}</span>
+            <span data-lang="zh-HK">{UI['zh-HK'].home}</span>
+          </a>
+          <span aria-hidden="true">/</span>
+          <a href="/blog/" data-localize-path="/blog/">
+            <span data-lang="en">{UI.en.blog}</span>
+            <span data-lang="zh-CN">{UI['zh-CN'].blog}</span>
+            <span data-lang="zh-HK">{UI['zh-HK'].blog}</span>
           </a>
           <span aria-hidden="true">/</span>
           <a

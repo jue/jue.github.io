@@ -221,6 +221,40 @@ button {
   flex-shrink: 0;
 }
 
+.home-header-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+.home-nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.2;
+  color: var(--home-ink-muted);
+  transition: background-color 180ms var(--home-ease), color 180ms var(--home-ease);
+}
+
+.home-nav-link:hover {
+  background-color: var(--home-highlight);
+  color: var(--home-ink);
+}
+
+.home-nav-link[aria-current='page'] {
+  color: var(--home-ink);
+  font-weight: 500;
+}
+
+.home-nav-link:focus-visible {
+  border-radius: 9999px;
+  outline-offset: 1px;
+}
+
 .home-icon-btn {
   width: 36px;
   height: 36px;

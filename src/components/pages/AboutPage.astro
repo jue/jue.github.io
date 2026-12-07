@@ -24,6 +24,7 @@ const allPosts = await getAllPosts();
 const recentPosts = allPosts.slice(0, 5);
 
 const homeHref = localizePath('/', lang);
+const blogHref = localizePath('/blog/', lang);
 const archiveHref = localizePath('/archive/', lang);
 const aboutHref = localizePath('/about/', lang);
 const labHref =
@@ -186,7 +187,7 @@ const jsonLd = [
     )}
 
     <div class="hero-cta-row">
-      <a href={homeHref} class="hero-primary-link">
+      <a href={blogHref} class="hero-primary-link">
         <span>{copy.aboutReadBlog}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h14"></path>
@@ -369,7 +370,7 @@ const jsonLd = [
     </ol>
 
     <div class="section-foot-link">
-      <a href={homeHref}>
+      <a href={blogHref}>
         <span>{copy.aboutViewAllPosts(allPosts.length)}</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h14"></path>

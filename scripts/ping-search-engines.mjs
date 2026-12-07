@@ -14,6 +14,7 @@ async function collectUrls() {
   const urls = new Set();
   for (const prefix of prefixes) {
     urls.add(`${SITE_URL}${prefix}/`);
+    urls.add(`${SITE_URL}${prefix}/blog/`);
     urls.add(`${SITE_URL}${prefix}/archive/`);
     urls.add(`${SITE_URL}${prefix}/about/`);
   }

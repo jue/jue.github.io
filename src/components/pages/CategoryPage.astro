@@ -27,6 +27,8 @@ const { category, categories, totalCount, posts, lang = 'en' } = Astro.props;
 const copy = UI[lang];
 
 const basePath = `/category/${category.slug}/`;
+const homeHref = localizePath('/', lang);
+const blogHref = localizePath('/blog/', lang);
 const categoryUrl = localizePath(basePath, lang);
 const categoryDesc = copy.categoryDesc(category.name, posts.length);
 
@@ -39,7 +41,8 @@ const jsonLd = [
     lang,
   }),
   buildBreadcrumbJsonLd([
-    { name: copy.home, url: localizePath('/', lang) },
+    { name: copy.home, url: homeHref },
+    { name: copy.blog, url: blogHref },
     { name: category.name, url: categoryUrl },
   ]),
 ];
@@ -63,7 +66,7 @@ const jsonLd = [
     </section>
 
     <nav class="blog-tabs reveal reveal-d1" aria-label={copy.categoriesLabel}>
-      <a href={localizePath('/', lang)} class="blog-tab">
+      <a href={blogHref} class="blog-tab">
         <span>{copy.all}</span>
         <span class="blog-tab-count">{totalCount}</span>
       </a>

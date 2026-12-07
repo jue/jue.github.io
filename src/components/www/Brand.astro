@@ -1,0 +1,42 @@
+---
+import NipaoWordmark from '../NipaoWordmark.astro';
+import { copy, type Locale } from '../../data/www/i18n';
+interface Props { compact?: boolean; locale?: Locale; }
+const { compact = false, locale = 'en' } = Astro.props;
+---
+<span class="inline-flex items-center gap-2.5 text-ink">
+  <svg
+    class="size-8 shrink-0 rounded-[7.5px] shadow-[0_2px_6px_rgb(17_17_16/0.12)] dark:shadow-[0_2px_6px_rgb(0_0_0/0.3)]"
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <rect
+      class="fill-[#111110] dark:fill-[#f0efeb]"
+      width="64"
+      height="64"
+      rx="15"
+    />
+    <path
+      class="stroke-[#f0efeb] dark:stroke-[#111110]"
+      d="M16.5 18V46.5"
+      stroke-width="7.2"
+      stroke-linecap="butt"
+    />
+    <path
+      class="stroke-[#f0efeb] dark:stroke-[#111110]"
+      d="M16.5 30A9.75 9.75 0 0 1 36 30V46.5"
+      stroke-width="7.2"
+      stroke-linecap="butt"
+    />
+    <circle
+      class="fill-[#ff4d6a] dark:fill-[#d91636]"
+      cx="47.5"
+      cy="42.9"
+      r="3.6"
+    />
+  </svg>
+  <NipaoWordmark class="h-[24px] w-auto text-ink" />
+  {!compact && <span class="ml-1 hidden border-l border-line pl-3 text-[10px] tracking-wide text-muted min-[500px]:block">{copy[locale].brand}</span>}
+</span>

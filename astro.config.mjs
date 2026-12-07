@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sitemap from '@astrojs/sitemap';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 
 const SITE_URL = 'https://blog.nipao.com';
@@ -102,6 +103,12 @@ const { byPath: postLastmodByPath, latestDate } = loadPostLastmodMap();
 export default defineConfig({
   site: SITE_URL,
   output: 'static',
+  redirects: {
+    '/en': '/',
+  },
+  vite: {
+    plugins: [tailwindcss()],
+  },
   integrations: [
     sitemap({
       filter: (page) => !/\/page\/\d+\/?$/.test(page),
@@ -114,7 +121,10 @@ export default defineConfig({
             item.lastmod = exactLastmod;
           } else if (
             latestDate &&
-            (basePath === '/' || basePath === '/archive/' || basePath === '/about/')
+            (basePath === '/' ||
+              basePath === '/blog/' ||
+              basePath === '/archive/' ||
+              basePath === '/about/')
           ) {
             item.lastmod = latestDate;
           }

@@ -1,0 +1,106 @@
+---
+import Icon from './Icon.astro';
+import Tooltip from './Tooltip.astro';
+import { copy, type Locale } from '../../data/www/i18n';
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const t = copy[locale];
+---
+<button
+  id="theme-toggle"
+  type="button"
+  aria-label={t.theme}
+  aria-pressed="false"
+  class="group/tip relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition hover:bg-soft hover:text-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange"
+>
+  <span class="hidden dark:inline-flex"><Icon name="sun" class="size-4" /></span>
+  <span class="inline-flex dark:hidden"><Icon name="moon" class="size-4" /></span>
+  <Tooltip text={t.theme} placement="bottom" />
+</button>
+
+<script>
+  const root = document.documentElement;
+  const toggleButton = document.querySelector<HTMLButtonElement>('#theme-toggle');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let activeTransitionId = 0;
+
+  function readSavedTheme(): 'light' | 'dark' | null {
+    try {
+      const saved = localStorage.getItem('nipao-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch { /* Ignore storage errors and follow system theme. */ }
+    return null;
+  }
+
+  function applyTheme(dark: boolean) {
+    root.classList.toggle('dark', dark);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#181917' : '#faf9f6');
+    toggleButton?.setAttribute('aria-pressed', String(dark));
+  }
+
+  const saved = readSavedTheme();
+  applyTheme(saved ? saved === 'dark' : systemTheme.matches);
+
+  toggleButton?.addEventListener('click', async () => {
+    const nextDark = !root.classList.contains('dark');
+    try { localStorage.setItem('nipao-theme', nextDark ? 'dark' : 'light'); } catch { /* Keep toggling usable when storage is unavailable. */ }
+
+    if (typeof document.startViewTransition !== 'function' || reducedMotion.matches) {
+      applyTheme(nextDark);
+      return;
+    }
+
+    const rect = toggleButton.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const vw = Math.max(window.innerWidth, root.clientWidth);
+    const vh = Math.max(window.innerHeight, root.clientHeight);
+    const endRadius = Math.ceil(Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y))) + 2;
+    const duration = Math.round(Math.min(500, Math.max(320, endRadius * 0.25)));
+    const transitionId = ++activeTransitionId;
+
+    root.classList.add('theme-transition');
+    const transition = document.startViewTransition(async () => {
+      applyTheme(nextDark);
+      // Let MutationObservers (e.g. HeroCanvas) repaint before the new snapshot is captured.
+      await Promise.resolve();
+    });
+
+    try {
+      await transition.ready;
+      const animation = root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration,
+          easing: 'cubic-bezier(0.35, 0, 0.25, 1)',
+          fill: 'forwards',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      );
+      await Promise.all([animation.finished, transition.finished]);
+    } catch {
+      /* Ignore interrupted transitions if the user clicks rapidly. */
+    } finally {
+      if (transitionId === activeTransitionId) {
+        root.classList.remove('theme-transition');
+      }
+    }
+  });
+
+  systemTheme.addEventListener('change', event => {
+    if (!readSavedTheme()) applyTheme(event.matches);
+  });
+
+  window.addEventListener('storage', event => {
+    if (event.key !== 'nipao-theme' && event.key !== null) return;
+    const nextSaved = readSavedTheme();
+    applyTheme(nextSaved ? nextSaved === 'dark' : systemTheme.matches);
+  });
+</script>
