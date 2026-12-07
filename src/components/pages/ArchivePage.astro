@@ -1,0 +1,90 @@
+---
+import { SITE } from '../../config';
+import HomeLayout from '../../layouts/HomeLayout.astro';
+import { localizePath, UI, type SiteLang } from '../../lib/i18n';
+import '../../styles/blog.css';
+import { formatShortDate, getAllPosts, type BlogPost } from '../../lib/posts';
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  stripMarkdownTitle,
+} from '../../lib/seo';
+
+interface Props {
+  lang?: SiteLang;
+}
+
+const { lang = 'en' } = Astro.props;
+const copy = UI[lang];
+
+const posts = await getAllPosts();
+const grouped = new Map<number, BlogPost[]>();
+for (const post of posts) {
+  const year = post.data.date.getFullYear();
+  if (!grouped.has(year)) grouped.set(year, []);
+  grouped.get(year)!.push(post);
+}
+const years = Array.from(grouped.entries()).sort((a, b) => b[0] - a[0]);
+
+const pagePath = localizePath('/archive/', lang);
+const archiveDesc = copy.archiveDesc(posts.length);
+
+const jsonLd = [
+  buildCollectionPageJsonLd({
+    name: `${copy.archive} · ${SITE.i18n.fullTitle[lang]}`,
+    description: archiveDesc,
+    url: pagePath,
+    posts,
+    lang,
+  }),
+  buildBreadcrumbJsonLd([
+    { name: copy.home, url: localizePath('/', lang) },
+    { name: copy.archive, url: pagePath },
+  ]),
+];
+---
+
+<HomeLayout
+  title={copy.archiveTitle}
+  description={archiveDesc}
+  lang={lang}
+  localizedBasePath="/archive/"
+  jsonLd={jsonLd}
+  showFooter={true}
+>
+  <div class="home-col blog-page">
+    <section class="blog-masthead reveal">
+      <div class="blog-masthead-head">
+        <h1 class="blog-masthead-title">Archive</h1>
+        <span class="blog-masthead-sub">{copy.archiveSub(posts.length)}</span>
+      </div>
+      <p class="blog-masthead-desc">{copy.archiveLead}</p>
+    </section>
+
+    <div class="reveal reveal-d1">
+      {years.map(([year, yearPosts]) => (
+        <section class="archive-year" aria-labelledby={`year-${year}`}>
+          <h2 class="archive-year-heading" id={`year-${year}`}>
+            <span>{year}</span>
+            <span class="archive-year-count tabular">{copy.postCount(yearPosts.length)}</span>
+          </h2>
+          <ol class="archive-list">
+            {yearPosts.map((post) => (
+              <li class="archive-row">
+                <time class="archive-date" datetime={post.data.date.toISOString()}>
+                  {formatShortDate(post.data.date)}
+                </time>
+                <a href={`/posts/${post.data.slug}/`} class="archive-title">
+                  {stripMarkdownTitle(post.data.title)}
+                </a>
+                <a href={localizePath(`/category/${post.data.categorySlug}/`, lang)} class="archive-cat">
+                  {post.data.category}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  </div>
+</HomeLayout>

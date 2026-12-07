@@ -1,19 +1,33 @@
 ---
 import { SITE } from '../config';
 import NipaoWordmark from '../components/NipaoWordmark.astro';
-import { HOME_CONNECT, HOME_IDENTITY, type AboutLang } from '../data/home';
+import { HOME_CONNECT, HOME_IDENTITY } from '../data/home';
+import {
+  buildHreflangAlternates,
+  buildLanguageSwitchUrls,
+  langToOgLocale,
+  localizePath,
+  SITE_LANGS,
+  UI,
+  type SiteLang,
+} from '../lib/i18n';
 import '../styles/home.css';
 
 interface Props {
   title?: string;
   description?: string;
-  lang?: string;
+  lang?: SiteLang;
+  /**
+   * Canonical non-localized base path (e.g. '/', '/about/', '/archive/', '/category/tech-talk/')
+   * when this page exists as static trilingual routes (/, /zh/, /zh-hk/).
+   * Omit on single-URL pages like /posts/[slug]/ and /404.
+   */
+  localizedBasePath?: string;
   image?: string;
   imageAlt?: string;
   noindex?: boolean;
   showProgress?: boolean;
   showFooter?: boolean;
-  trilingualFooter?: boolean;
   prevUrl?: string;
   nextUrl?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
@@ -26,40 +40,64 @@ interface Props {
 }
 
 const {
-  title = SITE.seoTitle,
-  description = SITE.description,
-  lang = SITE.lang,
+  title,
+  description,
+  lang = 'en',
+  localizedBasePath,
   image,
   imageAlt,
   noindex = false,
   showProgress = false,
   showFooter = false,
-  trilingualFooter = false,
   prevUrl,
   nextUrl,
   jsonLd,
   article,
 } = Astro.props;
 
-const LOCALES: AboutLang[] = ['en', 'zh-CN', 'zh-HK'];
+const isLocalizedRoute = Boolean(localizedBasePath);
+const uiLang: SiteLang = isLocalizedRoute ? lang : 'en';
+const copy = UI[uiLang];
+
+const resolvedTitle = title ?? SITE.i18n.seoTitle[uiLang];
+const resolvedDescription = description ?? SITE.i18n.description[uiLang];
 const currentYear = new Date().getFullYear();
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
 const isDefaultOg = !image;
-const ogImage = image ? new URL(image, SITE.url).href : new URL(SITE.defaultOgImage, SITE.url).href;
-const resolvedOgImageAlt = imageAlt || title;
+const ogImage = image
+  ? new URL(image, SITE.url).href
+  : new URL(SITE.defaultOgImage, SITE.url).href;
+const resolvedOgImageAlt = imageAlt || resolvedTitle;
+const ogLocale = langToOgLocale(lang);
+const ogAlternateLocales = isLocalizedRoute
+  ? SITE_LANGS.filter((l) => l !== lang).map((l) => langToOgLocale(l))
+  : [];
+
+const hreflangAlternates =
+  isLocalizedRoute && !noindex && localizedBasePath
+    ? buildHreflangAlternates(localizedBasePath)
+    : [];
+const langSwitchUrls = localizedBasePath
+  ? buildLanguageSwitchUrls(localizedBasePath)
+  : null;
+
+const homeHref = isLocalizedRoute ? localizePath('/', lang) : '/';
+const archiveHref = isLocalizedRoute ? localizePath('/archive/', lang) : '/archive/';
+const aboutHref = isLocalizedRoute ? localizePath('/about/', lang) : '/about/';
+
 const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const serializeJsonLd = (schema: Record<string, unknown>) =>
   JSON.stringify(schema).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-site-lang={isLocalizedRoute ? lang : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="author" content={SITE.author} />
+    <title>{resolvedTitle}</title>
+    <meta name="description" content={resolvedDescription} />
+    <meta name="author" content={HOME_IDENTITY.name[uiLang]} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     {SITE.verification.google && (
       <meta name="google-site-verification" content={SITE.verification.google} />
@@ -67,19 +105,25 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
     <meta name="msvalidate.01" content={SITE.verification.bing} />
     <meta name="baidu-site-verification" content={SITE.verification.baidu} />
     {!noindex && <link rel="canonical" href={canonicalUrl} />}
+    {hreflangAlternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+    ))}
     {prevUrl && <link rel="prev" href={new URL(prevUrl, SITE.url).href} />}
     {nextUrl && <link rel="next" href={new URL(nextUrl, SITE.url).href} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="alternate" type="application/rss+xml" title={SITE.fullTitle} href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.i18n.fullTitle[uiLang]} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin />
 
-    <meta property="og:site_name" content={SITE.fullTitle} />
-    <meta property="og:locale" content={SITE.locale} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content={SITE.i18n.fullTitle[uiLang]} />
+    <meta property="og:locale" content={ogLocale} />
+    {ogAlternateLocales.map((altLocale) => (
+      <meta property="og:locale:alternate" content={altLocale} />
+    ))}
+    <meta property="og:title" content={resolvedTitle} />
+    <meta property="og:description" content={resolvedDescription} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:alt" content={resolvedOgImageAlt} />
@@ -95,7 +139,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
         <meta property="article:published_time" content={article.publishedTime} />
         <meta property="article:modified_time" content={article.modifiedTime} />
         <meta property="article:section" content={article.category} />
-        <meta property="article:author" content={SITE.author} />
+        <meta property="article:author" content={HOME_IDENTITY.name[lang]} />
         {article.tags?.map((tag) => (
           <meta property="article:tag" content={tag} />
         ))}
@@ -105,8 +149,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content={SITE.twitterHandle} />
     <meta name="twitter:creator" content={SITE.twitterHandle} />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={resolvedTitle} />
+    <meta name="twitter:description" content={resolvedDescription} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
 
@@ -114,12 +158,77 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       <script type="application/ld+json" set:html={serializeJsonLd(schema)} />
     ))}
 
-    <script is:inline>
+    <script is:inline define:vars={{ isLocalizedRoute, routeLang: lang, langSwitchUrls }}>
       (() => {
-        const stored = localStorage.getItem('nipao-theme');
+        const storedTheme = localStorage.getItem('nipao-theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const theme = stored === 'light' || stored === 'dark' ? stored : prefersDark ? 'dark' : 'light';
+        const theme =
+          storedTheme === 'light' || storedTheme === 'dark'
+            ? storedTheme
+            : prefersDark
+              ? 'dark'
+              : 'light';
         document.documentElement.dataset.theme = theme;
+
+        const normalizeLang = (value) => {
+          if (!value) return null;
+          const v = String(value).trim().toLowerCase();
+          if (v === 'en') return 'en';
+          if (v === 'zh-hk' || v === 'hk' || v === 'zh-hant' || v === 'zh-tw') return 'zh-HK';
+          if (v === 'zh' || v === 'zh-cn' || v === 'cn' || v === 'zh-hans') return 'zh-CN';
+          return null;
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const legacyQueryLang = normalizeLang(params.get('lang'));
+
+        if (isLocalizedRoute) {
+          // Redirect legacy ?lang= bookmarks cleanly to static localized path
+          if (legacyQueryLang && langSwitchUrls && langSwitchUrls[legacyQueryLang]) {
+            try {
+              localStorage.setItem('nipao-lang', legacyQueryLang);
+              localStorage.removeItem('nipao-about-lang');
+            } catch {}
+            const target = langSwitchUrls[legacyQueryLang];
+            if (target !== window.location.pathname || window.location.search) {
+              window.location.replace(target + window.location.hash);
+              return;
+            }
+          }
+          document.documentElement.dataset.siteLang = routeLang;
+          try {
+            localStorage.setItem('nipao-lang', routeLang);
+            localStorage.removeItem('nipao-about-lang');
+          } catch {}
+        } else {
+          // Single-URL pages (/posts/[slug]/, /404): adapt UI chrome from stored preference
+          // without changing URL or article <html lang>
+          const path = window.location.pathname;
+          const pathHint = path.startsWith('/zh-hk/')
+            ? 'zh-HK'
+            : path.startsWith('/zh/')
+              ? 'zh-CN'
+              : null;
+          let storedLang = null;
+          try {
+            storedLang = normalizeLang(
+              localStorage.getItem('nipao-lang') || localStorage.getItem('nipao-about-lang')
+            );
+          } catch {}
+          const uiLang = legacyQueryLang || pathHint || storedLang || 'en';
+          document.documentElement.dataset.siteLang = uiLang;
+          if (legacyQueryLang) {
+            try {
+              localStorage.setItem('nipao-lang', legacyQueryLang);
+              localStorage.removeItem('nipao-about-lang');
+            } catch {}
+            if (typeof window.history?.replaceState === 'function') {
+              const cleanUrl = new URL(window.location.href);
+              cleanUrl.searchParams.delete('lang');
+              window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+            }
+          }
+        }
       })();
     </script>
 
@@ -134,7 +243,12 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
 
     <header class="home-header" id="site-header">
       <div class="home-col home-header-inner">
-        <a href="/" class="home-brand" aria-label={`nipao · ${SITE.fullTitle}`}>
+        <a
+          href={homeHref}
+          data-localize-path={isLocalizedRoute ? undefined : '/'}
+          class="home-brand"
+          aria-label={`nipao · ${SITE.i18n.fullTitle[uiLang]}`}
+        >
           <NipaoWordmark />
         </a>
 
@@ -143,8 +257,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             type="button"
             class="home-icon-btn"
             id="search-trigger"
-            aria-label="搜索文章"
-            title="搜索文章 (⌘K)"
+            aria-label={copy.searchLabel}
+            title={copy.searchTitle}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
@@ -152,14 +266,225 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             </svg>
           </button>
 
+          <div id="language-picker" class="lang-picker">
+            <button
+              id="language-trigger"
+              type="button"
+              class="home-icon-btn lang-trigger"
+              aria-label={copy.switchLang}
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="language-menu"
+            >
+              {isLocalizedRoute ? (
+                <>
+                  {lang === 'en' && (
+                    <span class="lang-trigger-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 6.5H4.5v11H10M4.5 12H9M13.5 10.5v7M13.5 13a3 3 0 0 1 6 0v4.5"></path>
+                      </svg>
+                    </span>
+                  )}
+                  {lang === 'zh-CN' && (
+                    <span class="lang-trigger-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 8h14v7H5ZM12 4v16"></path>
+                      </svg>
+                    </span>
+                  )}
+                  {lang === 'zh-HK' && (
+                    <span class="lang-trigger-icon" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4.5 6.5v11M10.5 6.5v11M4.5 12h6M14 6.5v11M19.5 6.5 14 12l5.5 5.5"></path>
+                      </svg>
+                    </span>
+                  )}
+                  <span class="lang-tooltip" aria-hidden="true">{copy.switchLang}</span>
+                </>
+              ) : (
+                <>
+                  <span class="lang-trigger-icon" data-lang="en" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10 6.5H4.5v11H10M4.5 12H9M13.5 10.5v7M13.5 13a3 3 0 0 1 6 0v4.5"></path>
+                    </svg>
+                  </span>
+                  <span class="lang-trigger-icon" data-lang="zh-CN" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M5 8h14v7H5ZM12 4v16"></path>
+                    </svg>
+                  </span>
+                  <span class="lang-trigger-icon" data-lang="zh-HK" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4.5 6.5v11M10.5 6.5v11M4.5 12h6M14 6.5v11M19.5 6.5 14 12l5.5 5.5"></path>
+                    </svg>
+                  </span>
+                  <span class="lang-tooltip" aria-hidden="true">
+                    <span data-lang="en">{UI.en.switchLang}</span>
+                    <span data-lang="zh-CN">{UI['zh-CN'].switchLang}</span>
+                    <span data-lang="zh-HK">{UI['zh-HK'].switchLang}</span>
+                  </span>
+                </>
+              )}
+            </button>
+
+            <div
+              id="language-menu"
+              class="lang-menu"
+              role="menu"
+              aria-label={copy.switchLang}
+              aria-hidden="true"
+              inert
+              data-open="false"
+            >
+              {isLocalizedRoute && langSwitchUrls ? (
+                <>
+                  <a
+                    href={langSwitchUrls.en}
+                    class="lang-option"
+                    role="menuitemradio"
+                    aria-checked={lang === 'en' ? 'true' : 'false'}
+                    aria-current={lang === 'en' ? 'page' : undefined}
+                    tabindex="-1"
+                    data-language-option
+                    data-set-lang="en"
+                    lang="en"
+                    hreflang="en"
+                  >
+                    <span class="lang-option-main">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 6.5H4.5v11H10M4.5 12H9M13.5 10.5v7M13.5 13a3 3 0 0 1 6 0v4.5"></path>
+                      </svg>
+                      <span>English</span>
+                    </span>
+                    <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"></path>
+                    </svg>
+                  </a>
+
+                  <a
+                    href={langSwitchUrls['zh-CN']}
+                    class="lang-option"
+                    role="menuitemradio"
+                    aria-checked={lang === 'zh-CN' ? 'true' : 'false'}
+                    aria-current={lang === 'zh-CN' ? 'page' : undefined}
+                    tabindex="-1"
+                    data-language-option
+                    data-set-lang="zh-CN"
+                    lang="zh-CN"
+                    hreflang="zh-Hans"
+                  >
+                    <span class="lang-option-main">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 8h14v7H5ZM12 4v16"></path>
+                      </svg>
+                      <span>简体中文</span>
+                    </span>
+                    <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"></path>
+                    </svg>
+                  </a>
+
+                  <a
+                    href={langSwitchUrls['zh-HK']}
+                    class="lang-option"
+                    role="menuitemradio"
+                    aria-checked={lang === 'zh-HK' ? 'true' : 'false'}
+                    aria-current={lang === 'zh-HK' ? 'page' : undefined}
+                    tabindex="-1"
+                    data-language-option
+                    data-set-lang="zh-HK"
+                    lang="zh-HK"
+                    hreflang="zh-Hant"
+                  >
+                    <span class="lang-option-main">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4.5 6.5v11M10.5 6.5v11M4.5 12h6M14 6.5v11M19.5 6.5 14 12l5.5 5.5"></path>
+                      </svg>
+                      <span>繁體中文</span>
+                    </span>
+                    <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"></path>
+                    </svg>
+                  </a>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    class="lang-option"
+                    role="menuitemradio"
+                    aria-checked="true"
+                    aria-current="true"
+                    tabindex="-1"
+                    data-language-option
+                    data-set-lang="en"
+                    lang="en"
+                  >
+                    <span class="lang-option-main">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 6.5H4.5v11H10M4.5 12H9M13.5 10.5v7M13.5 13a3 3 0 0 1 6 0v4.5"></path>
+                      </svg>
+                      <span>English</span>
+                    </span>
+                    <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"></path>
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="lang-option"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    tabindex="-1"
+                    data-language-option
+                    data-set-lang="zh-CN"
+                    lang="zh-CN"
+                  >
+                    <span class="lang-option-main">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 8h14v7H5ZM12 4v16"></path>
+                      </svg>
+                      <span>简体中文</span>
+                    </span>
+                    <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"></path>
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="lang-option"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    tabindex="-1"
+                    data-language-option
+                    data-set-lang="zh-HK"
+                    lang="zh-HK"
+                  >
+                    <span class="lang-option-main">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4.5 6.5v11M10.5 6.5v11M4.5 12h6M14 6.5v11M19.5 6.5 14 12l5.5 5.5"></path>
+                      </svg>
+                      <span>繁體中文</span>
+                    </span>
+                    <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"></path>
+                    </svg>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
           <slot name="header-actions" />
 
           <button
             type="button"
             class="home-theme-btn"
             id="theme-toggle"
-            aria-label="切换明暗主题"
-            title="切换明暗主题"
+            aria-label={copy.themeLabel}
+            title={copy.themeLabel}
           >
             <span class="home-theme-glyph home-theme-glyph--sun" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -177,6 +502,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       </div>
     </header>
 
+    <div id="language-backdrop" class="lang-backdrop" hidden aria-hidden="true"></div>
+
     <main class="home-main">
       <slot />
     </main>
@@ -186,34 +513,89 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
         <div class="footer-elsewhere">
           <div class="footer-elsewhere-copy">
             <h2 class="home-section-title">Elsewhere</h2>
-            {trilingualFooter ? (
+            {isLocalizedRoute ? (
+              <p class="footer-prompt">{HOME_CONNECT.prompt[lang]}</p>
+            ) : (
               <p class="footer-prompt">
                 <span data-lang="en">{HOME_CONNECT.prompt.en}</span>
                 <span data-lang="zh-CN">{HOME_CONNECT.prompt['zh-CN']}</span>
                 <span data-lang="zh-HK">{HOME_CONNECT.prompt['zh-HK']}</span>
               </p>
-            ) : (
-              <p class="footer-prompt">{HOME_CONNECT.prompt['zh-CN']}</p>
             )}
           </div>
 
-          <div
-            class="footer-socials"
-            aria-label={trilingualFooter ? 'Social & External Links / 社交与外部链接' : '社交与外部链接'}
-          >
+          <div class="footer-socials" aria-label={copy.socialLinksLabel}>
             {HOME_CONNECT.links.map((item) => {
+              if (isLocalizedRoute) {
+                const label = item.label[lang];
+                const href = item.hrefByLang?.[lang] ?? item.href;
+                return (
+                  <a
+                    href={href}
+                    class="social-circle"
+                    aria-label={label}
+                    title={label}
+                    target={item.external ? '_blank' : undefined}
+                    rel={item.external ? 'noopener noreferrer' : undefined}
+                  >
+                    {item.id === 'personal' && (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M20 21a8 8 0 0 0-16 0"></path>
+                      </svg>
+                    )}
+                    {item.id === 'lab' && (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                        <path d="M2 12h20"></path>
+                      </svg>
+                    )}
+                    {item.id === 'github' && (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+                        <path d="M9 18c-4.51 2-5-2-7-2"></path>
+                      </svg>
+                    )}
+                    {item.id === 'issues' && (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <circle cx="12" cy="12" r="2"></circle>
+                      </svg>
+                    )}
+                    {item.id === 'x' && (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                      </svg>
+                    )}
+                    {item.id === 'telegram' && (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m22 2-7 20-4-9-9-4Z"></path>
+                        <path d="M22 2 11 13"></path>
+                      </svg>
+                    )}
+                    {item.id === 'rss' && (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 11a9 9 0 0 1 9 9"></path>
+                        <path d="M4 4a16 16 0 0 1 16 16"></path>
+                        <circle cx="5" cy="19" r="1"></circle>
+                      </svg>
+                    )}
+                  </a>
+                );
+              }
+
               const hasLocalizedVariant =
-                trilingualFooter &&
-                (item.label.en !== item.label['zh-CN'] ||
-                  item.label['zh-CN'] !== item.label['zh-HK'] ||
-                  Boolean(item.hrefByLang));
+                item.label.en !== item.label['zh-CN'] ||
+                item.label['zh-CN'] !== item.label['zh-HK'] ||
+                Boolean(item.hrefByLang);
               const variants = hasLocalizedVariant
-                ? LOCALES.map((loc) => ({
+                ? SITE_LANGS.map((loc) => ({
                     lang: loc,
                     label: item.label[loc],
                     href: item.hrefByLang?.[loc] ?? item.href,
                   }))
-                : [{ lang: undefined, label: item.label['zh-CN'], href: item.href }];
+                : [{ lang: undefined, label: item.label.en, href: item.href }];
 
               return variants.map((variant) => (
                 <a
@@ -275,51 +657,61 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
         </div>
 
         <div class="footer-colophon">
-          {trilingualFooter ? (
+          {isLocalizedRoute ? (
+            <span class="tabular">
+              © {currentYear} {SITE.title} · {HOME_IDENTITY.name[lang]} · {HOME_CONNECT.colophon[lang]}
+            </span>
+          ) : (
             <span class="tabular">
               <span data-lang="en">© {currentYear} {SITE.title} · {HOME_IDENTITY.name.en} · {HOME_CONNECT.colophon.en}</span>
               <span data-lang="zh-CN">© {currentYear} {SITE.title} · {HOME_IDENTITY.name['zh-CN']} · {HOME_CONNECT.colophon['zh-CN']}</span>
               <span data-lang="zh-HK">© {currentYear} {SITE.title} · {HOME_IDENTITY.name['zh-HK']} · {HOME_CONNECT.colophon['zh-HK']}</span>
             </span>
-          ) : (
-            <span class="tabular">© {currentYear} {SITE.title} · {SITE.author} · {HOME_CONNECT.colophon['zh-CN']}</span>
           )}
           <div class="footer-colophon-links">
-            {trilingualFooter ? (
+            {isLocalizedRoute ? (
               <>
-                <a href="/">
-                  <span data-lang="en">Posts</span>
-                  <span data-lang="zh-CN">文章</span>
-                  <span data-lang="zh-HK">網誌</span>
+                <a href={homeHref}>{copy.posts}</a>
+                <a href={archiveHref}>{copy.archive}</a>
+                <a href={aboutHref}>{copy.about}</a>
+                <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
+                  GitHub Issues
                 </a>
-                <a href="/archive/">
-                  <span data-lang="en">Archive</span>
-                  <span data-lang="zh-CN">归档</span>
-                  <span data-lang="zh-HK">歸檔</span>
-                </a>
-                <a href="/about/">
-                  <span data-lang="en">About</span>
-                  <span data-lang="zh-CN">关于</span>
-                  <span data-lang="zh-HK">關於</span>
-                </a>
+                <a href="/rss.xml">{copy.subscribe}</a>
               </>
             ) : (
               <>
-                <a href="/">文章</a>
-                <a href="/archive/">归档</a>
-                <a href="/about/">关于</a>
+                <a href="/" data-localize-path="/">
+                  <span data-lang="en">{UI.en.posts}</span>
+                  <span data-lang="zh-CN">{UI['zh-CN'].posts}</span>
+                  <span data-lang="zh-HK">{UI['zh-HK'].posts}</span>
+                </a>
+                <a href="/archive/" data-localize-path="/archive/">
+                  <span data-lang="en">{UI.en.archive}</span>
+                  <span data-lang="zh-CN">{UI['zh-CN'].archive}</span>
+                  <span data-lang="zh-HK">{UI['zh-HK'].archive}</span>
+                </a>
+                <a href="/about/" data-localize-path="/about/">
+                  <span data-lang="en">{UI.en.about}</span>
+                  <span data-lang="zh-CN">{UI['zh-CN'].about}</span>
+                  <span data-lang="zh-HK">{UI['zh-HK'].about}</span>
+                </a>
+                <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
+                  GitHub Issues
+                </a>
+                <a href="/rss.xml">
+                  <span data-lang="en">{UI.en.subscribe}</span>
+                  <span data-lang="zh-CN">{UI['zh-CN'].subscribe}</span>
+                  <span data-lang="zh-HK">{UI['zh-HK'].subscribe}</span>
+                </a>
               </>
             )}
-            <a href={`https://github.com/${SITE.githubRepo}/issues`} target="_blank" rel="noopener noreferrer">
-              GitHub Issues
-            </a>
-            <a href="/rss.xml">RSS</a>
           </div>
         </div>
       </footer>
     )}
 
-    <dialog class="home-search-dialog" id="search-dialog" aria-label="站内搜索">
+    <dialog class="home-search-dialog" id="search-dialog" aria-label={copy.searchDialogLabel}>
       <div class="home-search-row">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
@@ -329,7 +721,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           type="search"
           id="search-input"
           class="home-search-input"
-          placeholder="搜索标题、分类或正文关键词..."
+          placeholder={copy.searchPlaceholder}
           autocomplete="off"
         />
         <button type="button" class="home-search-close" id="search-close">ESC</button>
@@ -337,8 +729,62 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       <ul class="home-search-results" id="search-results" role="listbox"></ul>
     </dialog>
 
-    <script is:inline>
+    <script is:inline define:vars={{ isLocalizedRoute, routeLang: lang }}>
       (() => {
+        const UI_COPY = {
+          en: {
+            switchLang: 'Switch language',
+            searchLabel: 'Search posts',
+            searchTitle: 'Search posts (⌘K)',
+            themeLabel: 'Toggle theme',
+            searchDialogLabel: 'Site search',
+            searchPlaceholder: 'Search titles, categories, or keywords...',
+            searchEmpty: 'Type keywords to search posts',
+            searchNoMatch: 'No matching posts found',
+            minRead: (m) => `${m} min read`,
+          },
+          'zh-CN': {
+            switchLang: '切换语言',
+            searchLabel: '搜索文章',
+            searchTitle: '搜索文章 (⌘K)',
+            themeLabel: '切换明暗主题',
+            searchDialogLabel: '站内搜索',
+            searchPlaceholder: '搜索标题、分类或正文关键词...',
+            searchEmpty: '输入关键词搜索文章',
+            searchNoMatch: '没有找到匹配的文章',
+            minRead: (m) => `${m} 分钟阅读`,
+          },
+          'zh-HK': {
+            switchLang: '切換語言',
+            searchLabel: '搜尋文章',
+            searchTitle: '搜尋文章 (⌘K)',
+            themeLabel: '切換明暗主題',
+            searchDialogLabel: '站內搜尋',
+            searchPlaceholder: '搜尋標題、分類或內文關鍵字...',
+            searchEmpty: '輸入關鍵字搜尋文章',
+            searchNoMatch: '找不到相符的文章',
+            minRead: (m) => `${m} 分鐘閱讀`,
+          },
+        };
+
+        const normalizeLang = (value) => {
+          if (!value) return 'en';
+          const v = String(value).trim().toLowerCase();
+          if (v === 'zh-hk' || v === 'hk' || v === 'zh-hant' || v === 'zh-tw') return 'zh-HK';
+          if (v === 'zh' || v === 'zh-cn' || v === 'cn' || v === 'zh-hans') return 'zh-CN';
+          return 'en';
+        };
+
+        const localizePathClient = (basePath, lang) => {
+          const normalized = basePath.startsWith('/') ? basePath : `/${basePath}`;
+          const prefix = lang === 'zh-CN' ? '/zh' : lang === 'zh-HK' ? '/zh-hk' : '';
+          if (!prefix) return normalized;
+          return normalized === '/' ? `${prefix}/` : `${prefix}${normalized}`;
+        };
+
+        const getLang = () =>
+          isLocalizedRoute ? routeLang : normalizeLang(document.documentElement.dataset.siteLang);
+
         const header = document.getElementById('site-header');
         const onScroll = () => {
           if (header) header.dataset.scrolled = window.scrollY > 8 ? 'true' : 'false';
@@ -386,16 +832,17 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
         }
 
         function renderResults(items, query) {
+          const copy = UI_COPY[getLang()] || UI_COPY.en;
           activeIndex = -1;
           if (!items.length) {
-            resultsEl.innerHTML = `<li class="home-search-status">${query ? '没有找到匹配的文章' : '输入关键词搜索文章'}</li>`;
+            resultsEl.innerHTML = `<li class="home-search-status">${query ? copy.searchNoMatch : copy.searchEmpty}</li>`;
             return;
           }
           resultsEl.innerHTML = items
             .slice(0, 12)
             .map(
               (item, idx) =>
-                `<li role="option"><a href="${item.url}" class="home-search-link" data-idx="${idx}"><div class="home-search-title">${escapeHtml(item.title)}</div><div class="home-search-meta">${escapeHtml(item.date)} · ${escapeHtml(item.category)} · ${item.readingMinutes} 分钟阅读</div></a></li>`
+                `<li role="option"><a href="${item.url}" class="home-search-link" data-idx="${idx}"><div class="home-search-title">${escapeHtml(item.title)}</div><div class="home-search-meta">${escapeHtml(item.date)} · ${escapeHtml(item.category)} · ${copy.minRead(item.readingMinutes)}</div></a></li>`
             )
             .join('');
         }
@@ -463,6 +910,267 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             else openSearch();
           }
         });
+
+        // Site-wide Language Picker
+        const picker = document.getElementById('language-picker');
+        const langTrigger = document.getElementById('language-trigger');
+        const langMenu = document.getElementById('language-menu');
+        const langBackdrop = document.getElementById('language-backdrop');
+        const langOptions = Array.from(picker?.querySelectorAll('[data-language-option]') ?? []);
+
+        let isLangOpen = false;
+        let ghostClickGuard = null;
+
+        function armGhostClickGuard(x, y) {
+          if (typeof x !== 'number' || typeof y !== 'number') return;
+          if (x === 0 && y === 0) return;
+          ghostClickGuard = { x, y, until: Date.now() + 450 };
+        }
+
+        document.addEventListener(
+          'click',
+          (e) => {
+            if (!ghostClickGuard) return;
+            if (Date.now() > ghostClickGuard.until) {
+              ghostClickGuard = null;
+              return;
+            }
+            if (picker && e.target instanceof Node && picker.contains(e.target)) {
+              return;
+            }
+            const dist = Math.hypot(e.clientX - ghostClickGuard.x, e.clientY - ghostClickGuard.y);
+            if (dist < 40) {
+              e.preventDefault();
+              e.stopPropagation();
+              ghostClickGuard = null;
+            }
+          },
+          true
+        );
+
+        function syncLocalizedLinks(lang) {
+          if (isLocalizedRoute) return;
+          document.querySelectorAll('a[data-localize-path]').forEach((a) => {
+            const base = a.getAttribute('data-localize-path');
+            if (base) a.setAttribute('href', localizePathClient(base, lang));
+          });
+        }
+
+        function syncChromeLabels(lang) {
+          const copy = UI_COPY[lang] || UI_COPY.en;
+          if (trigger) {
+            trigger.setAttribute('aria-label', copy.searchLabel);
+            trigger.setAttribute('title', copy.searchTitle);
+          }
+          if (themeBtn) {
+            themeBtn.setAttribute('aria-label', copy.themeLabel);
+            themeBtn.setAttribute('title', copy.themeLabel);
+          }
+          if (dialog) {
+            dialog.setAttribute('aria-label', copy.searchDialogLabel);
+          }
+          if (input) {
+            input.setAttribute('placeholder', copy.searchPlaceholder);
+          }
+          if (langTrigger) {
+            langTrigger.setAttribute('aria-label', copy.switchLang);
+          }
+          if (langMenu) {
+            langMenu.setAttribute('aria-label', copy.switchLang);
+          }
+          langOptions.forEach((opt) => {
+            const active = opt.getAttribute('data-set-lang') === lang;
+            opt.setAttribute('aria-checked', String(active));
+            if (active) {
+              opt.setAttribute('aria-current', isLocalizedRoute ? 'page' : 'true');
+            } else {
+              opt.removeAttribute('aria-current');
+            }
+          });
+          syncLocalizedLinks(lang);
+        }
+
+        function applyClientUiLang(next) {
+          const lang = normalizeLang(next);
+          document.documentElement.dataset.siteLang = lang;
+          syncChromeLabels(lang);
+
+          try {
+            localStorage.setItem('nipao-lang', lang);
+            localStorage.removeItem('nipao-about-lang');
+          } catch {}
+
+          window.dispatchEvent(new CustomEvent('nipao:langchange', { detail: { lang } }));
+        }
+
+        syncChromeLabels(getLang());
+
+        if (picker && langTrigger && langMenu && langOptions.length) {
+          const focusOption = (index) => {
+            const target = (index + langOptions.length) % langOptions.length;
+            langOptions.forEach((opt, idx) => {
+              opt.tabIndex = idx === target ? 0 : -1;
+            });
+            langOptions[target]?.focus();
+          };
+
+          const setLangOpen = (next) => {
+            isLangOpen = next;
+            langTrigger.setAttribute('aria-expanded', String(next));
+            langMenu.setAttribute('aria-hidden', String(!next));
+            langMenu.inert = !next;
+            langMenu.dataset.open = String(next);
+            if (langBackdrop) langBackdrop.hidden = !next;
+            if (!next) {
+              langOptions.forEach((opt) => {
+                opt.tabIndex = -1;
+              });
+            }
+          };
+
+          const focusTriggerSilently = () => {
+            langTrigger.dataset.suppressTip = 'true';
+            langTrigger.focus();
+          };
+
+          langTrigger.addEventListener('blur', () => {
+            delete langTrigger.dataset.suppressTip;
+          });
+
+          langTrigger.addEventListener('pointerenter', () => {
+            delete langTrigger.dataset.suppressTip;
+          });
+
+          langMenu.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+          });
+
+          langMenu.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+          });
+
+          langMenu.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+
+          langBackdrop?.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            armGhostClickGuard(e.clientX, e.clientY);
+            setLangOpen(false);
+          });
+
+          langBackdrop?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setLangOpen(false);
+          });
+
+          document.addEventListener('pointerdown', (e) => {
+            if (isLangOpen && e.target instanceof Node && !picker.contains(e.target)) {
+              e.preventDefault();
+              e.stopPropagation();
+              armGhostClickGuard(e.clientX, e.clientY);
+              setLangOpen(false);
+            }
+          });
+
+          document.addEventListener('keydown', (e) => {
+            if (isLangOpen && e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              setLangOpen(false);
+              focusTriggerSilently();
+            }
+          });
+
+          langTrigger.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const nextOpen = !isLangOpen;
+            setLangOpen(nextOpen);
+            if (nextOpen) {
+              const checkedIdx = langOptions.findIndex(
+                (opt) => opt.getAttribute('aria-checked') === 'true'
+              );
+              focusOption(Math.max(0, checkedIdx));
+            }
+          });
+
+          langTrigger.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              setLangOpen(true);
+              focusOption(e.key === 'ArrowUp' ? langOptions.length - 1 : 0);
+            }
+          });
+
+          langMenu.addEventListener('keydown', (e) => {
+            const activeIdx = langOptions.findIndex((opt) => opt === document.activeElement);
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+              e.preventDefault();
+              const nextIdx =
+                e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? langOptions.length - 1
+                    : activeIdx + (e.key === 'ArrowDown' ? 1 : -1);
+              focusOption(nextIdx);
+            } else if (e.key === ' ') {
+              if (activeIdx !== -1) {
+                e.preventDefault();
+                langOptions[activeIdx]?.click();
+              }
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              setLangOpen(false);
+              focusTriggerSilently();
+            } else if (e.key === 'Tab') {
+              setLangOpen(false);
+            }
+          });
+
+          langOptions.forEach((opt) => {
+            opt.addEventListener('click', (e) => {
+              const next = opt.getAttribute('data-set-lang');
+              if (isLocalizedRoute) {
+                e.stopPropagation();
+                armGhostClickGuard(e.clientX, e.clientY);
+                if (next) {
+                  try {
+                    localStorage.setItem('nipao-lang', next);
+                    localStorage.removeItem('nipao-about-lang');
+                  } catch {}
+                }
+                if (next === routeLang) {
+                  e.preventDefault();
+                  setLangOpen(false);
+                  if (e.detail === 0) focusTriggerSilently();
+                  return;
+                }
+                setLangOpen(false);
+                // Allow native <a href="..."> navigation to the target static locale path
+                return;
+              }
+
+              e.preventDefault();
+              e.stopPropagation();
+              armGhostClickGuard(e.clientX, e.clientY);
+              if (next) applyClientUiLang(next);
+              setLangOpen(false);
+              if (e.detail === 0) {
+                focusTriggerSilently();
+              }
+            });
+          });
+
+          window.addEventListener('storage', (e) => {
+            if (!isLocalizedRoute && e.key === 'nipao-lang' && e.newValue) {
+              applyClientUiLang(e.newValue);
+            }
+          });
+        }
       })();
     </script>
   </body>

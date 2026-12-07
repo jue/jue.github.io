@@ -1,0 +1,19 @@
+---
+import AboutPage from '../../components/pages/AboutPage.astro';
+import { NON_DEFAULT_ROUTE_LANGS, type SiteLang } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return NON_DEFAULT_ROUTE_LANGS.map(({ param, lang }) => ({
+    params: { lang: param },
+    props: { lang },
+  }));
+}
+
+interface Props {
+  lang: SiteLang;
+}
+
+const { lang } = Astro.props;
+---
+
+<AboutPage lang={lang} />

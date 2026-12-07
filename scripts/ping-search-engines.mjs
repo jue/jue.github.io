@@ -10,11 +10,13 @@ const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const POSTS_DIR = path.join(ROOT_DIR, 'src/content/posts');
 
 async function collectUrls() {
-  const urls = new Set([
-    `${SITE_URL}/`,
-    `${SITE_URL}/archive/`,
-    `${SITE_URL}/about/`,
-  ]);
+  const prefixes = ['', '/zh', '/zh-hk'];
+  const urls = new Set();
+  for (const prefix of prefixes) {
+    urls.add(`${SITE_URL}${prefix}/`);
+    urls.add(`${SITE_URL}${prefix}/archive/`);
+    urls.add(`${SITE_URL}${prefix}/about/`);
+  }
 
   try {
     const files = (await fs.readdir(POSTS_DIR)).filter((f) => f.endsWith('.md'));
@@ -25,7 +27,11 @@ async function collectUrls() {
       const slug = fm[1].match(/^slug:\s*"?([^"\n]+)"?/m)?.[1]?.trim();
       const catSlug = fm[1].match(/^categorySlug:\s*"?([^"\n]+)"?/m)?.[1]?.trim();
       if (slug) urls.add(`${SITE_URL}/posts/${slug}/`);
-      if (catSlug) urls.add(`${SITE_URL}/category/${catSlug}/`);
+      if (catSlug) {
+        for (const prefix of prefixes) {
+          urls.add(`${SITE_URL}${prefix}/category/${catSlug}/`);
+        }
+      }
     }
   } catch (err) {
     console.warn('Failed to scan posts directory:', err.message);

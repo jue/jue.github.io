@@ -5,22 +5,43 @@ import '../styles/blog.css';
 ---
 
 <HomeLayout
-  title={`页面未找到 · ${SITE.title}`}
-  description="你访问的页面可能已移动或删除。"
+  title={`Page Not Found · ${SITE.title}`}
+  description="The page you're looking for may have been moved or removed."
+  lang="en"
   noindex={true}
   showFooter={true}
 >
   <div class="home-col not-found-page reveal">
     <div class="blog-masthead-head">
       <h1 class="blog-masthead-title">404</h1>
-      <span class="blog-masthead-sub">页面未找到</span>
+      <span class="blog-masthead-sub">
+        <span data-lang="en">Page Not Found</span>
+        <span data-lang="zh-CN">页面未找到</span>
+        <span data-lang="zh-HK">頁面未找到</span>
+      </span>
     </div>
     <p class="blog-masthead-desc">
-      你访问的页面可能已移动或删除，可以回到首页浏览文章，或按年归档查找。
+      <span data-lang="en">
+        The page you&apos;re looking for may have been moved or removed. Head back home to browse posts, or check the archive.
+      </span>
+      <span data-lang="zh-CN">
+        你访问的页面可能已移动或删除，可以回到首页浏览文章，或查看归档查找。
+      </span>
+      <span data-lang="zh-HK">
+        你訪問的頁面可能已移動或刪除，可以回到首頁瀏覽文章，或查看歸檔尋找。
+      </span>
     </p>
     <div class="not-found-actions">
-      <a href="/" class="not-found-primary">返回首页</a>
-      <a href="/archive/" class="not-found-secondary">按年归档</a>
+      <a href="/" data-localize-path="/" class="not-found-primary">
+        <span data-lang="en">Back to Home</span>
+        <span data-lang="zh-CN">返回首页</span>
+        <span data-lang="zh-HK">返回首頁</span>
+      </a>
+      <a href="/archive/" data-localize-path="/archive/" class="not-found-secondary">
+        <span data-lang="en">Archive</span>
+        <span data-lang="zh-CN">归档</span>
+        <span data-lang="zh-HK">歸檔</span>
+      </a>
     </div>
   </div>
 </HomeLayout>

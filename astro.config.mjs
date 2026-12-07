@@ -46,6 +46,25 @@ function loadPostLastmodMap() {
   return { byPath, latestDate };
 }
 
+function stripLocalePrefix(pathname) {
+  if (pathname === '/zh/' || pathname === '/zh-hk/') return '/';
+  if (pathname.startsWith('/zh/')) return pathname.slice(3);
+  if (pathname.startsWith('/zh-hk/')) return pathname.slice(6);
+  return pathname;
+}
+
+function buildSitemapAlternates(basePath) {
+  const enUrl = new URL(basePath, SITE_URL).href;
+  const zhUrl = new URL(basePath === '/' ? '/zh/' : `/zh${basePath}`, SITE_URL).href;
+  const hkUrl = new URL(basePath === '/' ? '/zh-hk/' : `/zh-hk${basePath}`, SITE_URL).href;
+  return [
+    { lang: 'en', url: enUrl },
+    { lang: 'zh-Hans', url: zhUrl },
+    { lang: 'zh-Hant', url: hkUrl },
+    { lang: 'x-default', url: enUrl },
+  ];
+}
+
 function rehypeSeoNormalize() {
   function visit(node) {
     if (!node || typeof node !== 'object') return;
@@ -89,11 +108,19 @@ export default defineConfig({
       serialize(item) {
         try {
           const pathname = new URL(item.url).pathname;
-          const exactLastmod = postLastmodByPath.get(pathname);
+          const basePath = stripLocalePrefix(pathname);
+          const exactLastmod = postLastmodByPath.get(basePath);
           if (exactLastmod) {
             item.lastmod = exactLastmod;
-          } else if (latestDate && (pathname === '/' || pathname === '/archive/' || pathname === '/about/')) {
+          } else if (
+            latestDate &&
+            (basePath === '/' || basePath === '/archive/' || basePath === '/about/')
+          ) {
             item.lastmod = latestDate;
+          }
+          // Attach xhtml:link hreflang alternates ONLY to localized pages (not single-URL /posts/)
+          if (!pathname.startsWith('/posts/')) {
+            item.links = buildSitemapAlternates(basePath);
           }
         } catch {
           // Keep default item if URL parsing fails

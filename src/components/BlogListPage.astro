@@ -1,6 +1,7 @@
 ---
 import { SITE } from '../config';
 import HomeLayout from '../layouts/HomeLayout.astro';
+import { localizePath, UI, type SiteLang } from '../lib/i18n';
 import Pagination from './Pagination.astro';
 import '../styles/blog.css';
 import {
@@ -21,26 +22,55 @@ interface Props {
   totalCount: number;
   currentPage: number;
   totalPages: number;
+  lang?: SiteLang;
 }
 
-const { posts, categories, totalCount, currentPage, totalPages } = Astro.props;
+const {
+  posts,
+  categories,
+  totalCount,
+  currentPage,
+  totalPages,
+  lang = 'en',
+} = Astro.props;
 
+const copy = UI[lang];
 const isFirstPage = currentPage === 1;
-const pageTitle = isFirstPage ? SITE.seoTitle : `第 ${currentPage} 页 · ${SITE.fullTitle}`;
+const basePath = isFirstPage ? '/' : `/page/${currentPage}/`;
+const pagePath = localizePath(basePath, lang);
+
+const pageTitle = isFirstPage
+  ? SITE.i18n.seoTitle[lang]
+  : copy.pageTitleNumbered(currentPage);
 const pageDesc = isFirstPage
-  ? SITE.description
-  : `${SITE.description}（第 ${currentPage} / ${totalPages} 页）`;
-const prevUrl = currentPage > 1 ? (currentPage === 2 ? '/' : `/page/${currentPage - 1}/`) : undefined;
-const nextUrl = currentPage < totalPages ? `/page/${currentPage + 1}/` : undefined;
-const pagePath = isFirstPage ? '/' : `/page/${currentPage}/`;
+  ? SITE.i18n.description[lang]
+  : copy.pageDescNumbered(currentPage, totalPages);
+
+const homeHref = localizePath('/', lang);
+const archiveHref = localizePath('/archive/', lang);
+const aboutHref = localizePath('/about/', lang);
+const pageBasePath = localizePath('/page', lang);
+
+const prevUrl =
+  currentPage > 1
+    ? currentPage === 2
+      ? homeHref
+      : localizePath(`/page/${currentPage - 1}/`, lang)
+    : undefined;
+const nextUrl =
+  currentPage < totalPages
+    ? localizePath(`/page/${currentPage + 1}/`, lang)
+    : undefined;
+
 const jsonLd = isFirstPage
   ? [
-      buildWebsiteJsonLd(),
+      buildWebsiteJsonLd(lang),
       buildCollectionPageJsonLd({
-        name: SITE.fullTitle,
+        name: SITE.i18n.fullTitle[lang],
         description: pageDesc,
         url: pagePath,
         posts,
+        lang,
       }),
     ]
   : buildCollectionPageJsonLd({
@@ -48,12 +78,15 @@ const jsonLd = isFirstPage
       description: pageDesc,
       url: pagePath,
       posts,
+      lang,
     });
 ---
 
 <HomeLayout
   title={pageTitle}
   description={pageDesc}
+  lang={lang}
+  localizedBasePath={basePath}
   prevUrl={prevUrl}
   nextUrl={nextUrl}
   jsonLd={jsonLd}
@@ -62,39 +95,30 @@ const jsonLd = isFirstPage
   <div class="home-col blog-page">
     <section class="blog-masthead reveal">
       <div class="blog-masthead-head">
-        <h1 class="blog-masthead-title">Writing<span class="sr-only"> · {SITE.fullTitle}</span></h1>
+        <h1 class="blog-masthead-title">
+          Writing<span class="sr-only"> · {SITE.i18n.fullTitle[lang]}</span>
+        </h1>
         <span class="blog-masthead-sub">
-          {SITE.fullTitle} · {totalCount} 篇文章{!isFirstPage ? ` · 第 ${currentPage} / ${totalPages} 页` : ''}
+          {copy.mastheadSub(totalCount, currentPage, totalPages)}
         </span>
       </div>
       <p class="blog-masthead-desc">
-        {SITE.description}
+        {SITE.i18n.description[lang]}
       </p>
       <div class="blog-masthead-links">
-        <a href="/archive/">按年归档</a>
-        <a href="/about/">关于与作品</a>
-        <a
-          href={`https://github.com/${SITE.githubRepo}/issues`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>GitHub Issues</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 17 17 7"></path>
-            <path d="M7 7h10v10"></path>
-          </svg>
-        </a>
-        <a href="/rss.xml">RSS 订阅</a>
+        <a href={archiveHref}>{copy.archive}</a>
+        <a href={aboutHref}>{copy.about}</a>
+        <a href="/rss.xml">{copy.subscribe}</a>
       </div>
     </section>
 
-    <nav class="blog-tabs reveal reveal-d1" aria-label="文章分类">
-      <a href="/" class="blog-tab" aria-current="page">
-        <span>全部</span>
+    <nav class="blog-tabs reveal reveal-d1" aria-label={copy.categoriesLabel}>
+      <a href={homeHref} class="blog-tab" aria-current="page">
+        <span>{copy.all}</span>
         <span class="blog-tab-count">{totalCount}</span>
       </a>
       {categories.map((cat) => (
-        <a href={`/category/${cat.slug}/`} class="blog-tab">
+        <a href={localizePath(`/category/${cat.slug}/`, lang)} class="blog-tab">
           <span>{cat.name}</span>
           <span class="blog-tab-count">{cat.count}</span>
         </a>
@@ -124,18 +148,18 @@ const jsonLd = isFirstPage
               <h2 class="blog-row-title">
                 <a href={`/posts/${post.data.slug}/`}>{stripMarkdownTitle(post.data.title)}</a>
                 {isFirstPage && index === 0 && (
-                  <span class="blog-new-mark" aria-label="最新发布">New</span>
+                  <span class="blog-new-mark" aria-label={copy.latestPost}>New</span>
                 )}
               </h2>
               {post.data.excerpt && <p class="blog-row-excerpt">{post.data.excerpt}</p>}
               <div class="blog-row-meta">
                 <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
                 <span class="blog-meta-sep" aria-hidden="true">·</span>
-                <a href={`/category/${post.data.categorySlug}/`} class="blog-meta-cat">
+                <a href={localizePath(`/category/${post.data.categorySlug}/`, lang)} class="blog-meta-cat">
                   {post.data.category}
                 </a>
                 <span class="blog-meta-sep" aria-hidden="true">·</span>
-                <span>{post.data.readingMinutes} 分钟阅读</span>
+                <span>{copy.minRead(post.data.readingMinutes)}</span>
               </div>
             </div>
 
@@ -163,6 +187,12 @@ const jsonLd = isFirstPage
       ))}
     </ol>
 
-    <Pagination currentPage={currentPage} totalPages={totalPages} />
+    <Pagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      basePath={pageBasePath}
+      firstPageUrl={homeHref}
+      lang={lang}
+    />
   </div>
 </HomeLayout>

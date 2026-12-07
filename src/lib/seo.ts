@@ -1,4 +1,6 @@
 import { SITE } from '../config';
+import { HOME_IDENTITY, HOME_META } from '../data/home';
+import { detectContentLang, localizePath, type SiteLang } from './i18n';
 import type { BlogPost } from './posts';
 
 export interface BreadcrumbItem {
@@ -26,12 +28,12 @@ export function toAbsoluteUrl(pathOrUrl: string): string {
   return new URL(pathOrUrl, SITE.url).href;
 }
 
-export function buildPersonJsonLd() {
+export function buildPersonJsonLd(lang: SiteLang = 'en') {
   return {
     '@type': 'Person',
     '@id': `${SITE.url}/#person`,
-    name: SITE.author,
-    alternateName: ['项剑锋', '项码士', 'Xiang Jianfeng', 'Xiangmashi', 'Jue'],
+    name: HOME_IDENTITY.name[lang],
+    alternateName: ['项剑锋', '项码士', 'Xiang Jianfeng', 'XiangCodes', 'Jue'],
     url: 'https://www.xiangjianfeng.com',
     image: toAbsoluteUrl('/avatar.jpg'),
     jobTitle: 'Full-Stack Developer & Tech Lead',
@@ -43,39 +45,41 @@ export function buildPersonJsonLd() {
   };
 }
 
-export function buildWebsiteJsonLd() {
+export function buildWebsiteJsonLd(lang: SiteLang = 'en') {
+  const homeUrl = toAbsoluteUrl(localizePath('/', lang));
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebSite',
         '@id': `${SITE.url}/#website`,
-        url: `${SITE.url}/`,
-        name: SITE.fullTitle,
+        url: homeUrl,
+        name: SITE.i18n.fullTitle[lang],
         alternateName: SITE.title,
-        description: SITE.description,
-        inLanguage: SITE.lang,
+        description: SITE.i18n.description[lang],
+        inLanguage: lang,
         publisher: { '@id': `${SITE.url}/#person` },
       },
-      buildPersonJsonLd(),
+      buildPersonJsonLd(lang),
     ],
   };
 }
 
-export function buildProfilePageJsonLd() {
+export function buildProfilePageJsonLd(lang: SiteLang = 'en') {
+  const aboutUrl = toAbsoluteUrl(localizePath('/about/', lang));
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'ProfilePage',
-        '@id': `${SITE.url}/about/#profilepage`,
-        url: `${SITE.url}/about/`,
-        name: `About Xiang Jianfeng (Xiangmashi) · ${SITE.title}`,
-        alternateName: `关于 ${SITE.author} · ${SITE.title}`,
-        inLanguage: ['en', 'zh-CN', 'zh-HK'],
+        '@id': `${aboutUrl}#profilepage`,
+        url: aboutUrl,
+        name: HOME_META.title[lang],
+        description: HOME_META.description[lang],
+        inLanguage: lang,
         mainEntity: { '@id': `${SITE.url}/#person` },
       },
-      buildPersonJsonLd(),
+      buildPersonJsonLd(lang),
     ],
   };
 }
@@ -98,14 +102,16 @@ export function buildCollectionPageJsonLd(options: {
   description: string;
   url: string;
   posts: BlogPost[];
+  lang?: SiteLang;
 }) {
+  const lang = options.lang ?? 'en';
   return {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: options.name,
     description: options.description,
     url: toAbsoluteUrl(options.url),
-    inLanguage: SITE.lang,
+    inLanguage: lang,
     isPartOf: { '@id': `${SITE.url}/#website` },
     mainEntity: {
       '@type': 'ItemList',
@@ -124,6 +130,7 @@ export function buildArticleJsonLd(post: BlogPost, canonicalUrl: string, ogImage
   const cleanTitle = stripMarkdownTitle(post.data.title);
   const wordCount = estimateWordCount(post.body);
   const keywords = [post.data.category, ...post.data.tags].filter(Boolean);
+  const contentLang = detectContentLang(cleanTitle);
 
   return {
     '@context': 'https://schema.org',
@@ -138,22 +145,22 @@ export function buildArticleJsonLd(post: BlogPost, canonicalUrl: string, ogImage
     image: [ogImage],
     datePublished: post.data.date.toISOString(),
     dateModified: post.data.updated.toISOString(),
-    inLanguage: SITE.lang,
+    inLanguage: contentLang,
     articleSection: post.data.category,
     ...(keywords.length > 0 ? { keywords: keywords.join(', ') } : {}),
     ...(wordCount > 0 ? { wordCount } : {}),
     author: {
       '@type': 'Person',
       '@id': `${SITE.url}/#person`,
-      name: SITE.author,
-      url: `${SITE.url}/about/`,
+      name: HOME_IDENTITY.name[contentLang],
+      url: toAbsoluteUrl(localizePath('/about/', contentLang)),
       sameAs: [...SITE.sameAs],
     },
     publisher: {
       '@type': 'Person',
       '@id': `${SITE.url}/#person`,
-      name: SITE.fullTitle,
-      url: `${SITE.url}/`,
+      name: SITE.i18n.fullTitle[contentLang],
+      url: toAbsoluteUrl(localizePath('/', contentLang)),
       logo: {
         '@type': 'ImageObject',
         url: toAbsoluteUrl('/apple-touch-icon.png'),
@@ -162,8 +169,8 @@ export function buildArticleJsonLd(post: BlogPost, canonicalUrl: string, ogImage
     isPartOf: {
       '@type': 'WebSite',
       '@id': `${SITE.url}/#website`,
-      name: SITE.fullTitle,
-      url: `${SITE.url}/`,
+      name: SITE.i18n.fullTitle[contentLang],
+      url: toAbsoluteUrl(localizePath('/', contentLang)),
     },
   };
 }

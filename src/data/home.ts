@@ -57,12 +57,12 @@ export interface ConnectLink {
 
 export const HOME_META = {
   title: {
-    en: 'About Xiang Jianfeng (Xiangmashi) · NIPAO Blog',
+    en: 'About Xiang Jianfeng (XiangCodes) · NIPAO Blog',
     'zh-CN': '关于 项剑锋（项码士）· NIPAO 博客',
     'zh-HK': '關於 項劍鋒（項碼士）· NIPAO 網誌',
   } as TrilingualText,
   description: {
-    en: 'Personal profile of Xiang Jianfeng (Xiangmashi) and NIPAO Lab—a full-stack developer and tech lead in Shanghai / Hong Kong with 15+ years of experience building global SaaS products, independent web tools, and AI engineering workflows.',
+    en: 'Personal profile of Xiang Jianfeng (XiangCodes) and NIPAO Lab—a full-stack developer and tech lead in Shanghai / Hong Kong with 15+ years of experience building global SaaS products, independent web tools, and AI engineering workflows.',
     'zh-CN':
       '项剑锋（项码士）的个人主页与 NIPAO 灵感实验室——常驻上海 / 香港的 15 年+全栈开发者、技术负责人，专注于出海 SaaS 产品、独立 Web 工具与 AI 工程实践。',
     'zh-HK':
@@ -72,12 +72,12 @@ export const HOME_META = {
 
 export const HOME_IDENTITY = {
   name: {
-    en: 'Xiang Jianfeng (Xiangmashi)',
+    en: 'Xiang Jianfeng (XiangCodes)',
     'zh-CN': '项剑锋（项码士）',
     'zh-HK': '項劍鋒（項碼士）',
   } as TrilingualText,
   greeting: {
-    en: "Hi, I'm Xiang Jianfeng (Xiangmashi)",
+    en: "Hi, I'm Xiang Jianfeng (XiangCodes)",
     'zh-CN': '你好，我是项剑锋（项码士）',
     'zh-HK': '你好，我是項劍鋒（項碼士）',
   } as TrilingualText,
@@ -93,7 +93,7 @@ export const HOME_IDENTITY = {
   } as TrilingualText,
   bio: {
     en: [
-      "I'm Xiang Jianfeng—also known online as Xiangmashi—a full-stack developer and tech lead based in Shanghai / Hong Kong with 15+ years of engineering experience, and the creator behind the NIPAO idea lab.",
+      "I'm Xiang Jianfeng—also known online as XiangCodes—a full-stack developer and tech lead based in Shanghai / Hong Kong with 15+ years of engineering experience, and the creator behind the NIPAO idea lab.",
       'I spend my time building global SaaS products and lightweight independent web tools—from BIMGO, an AI-powered online BIM workspace, to minimalist utilities for image hosting, Markdown publishing, and browser-native classics.',
       'This blog is where I write about full-stack architecture, self-hosted infrastructure, and AI-assisted engineering workflows. Every post is powered by GitHub Issues.',
     ],
@@ -114,7 +114,7 @@ export const HOME_IDENTITY = {
   labUrlZh: 'https://www.nipao.com/zh/',
   labUrlHk: 'https://www.nipao.com/zh-hk/',
   githubUrl: 'https://github.com/jue',
-  telegramUrl: 'https://t.me/xiangjianfeng',
+  telegramUrl: 'https://t.me/xiangcodes',
   xUrl: 'https://x.com/nipao',
 } as const;
 
@@ -259,11 +259,11 @@ export const HOME_PROJECTS: HomeProject[] = [
 
 export const HOME_EXPERIENCE: HomeExperience[] = [
   {
-    id: 'juyi',
+    id: 'jue',
     company: {
-      en: 'Shanghai Juyi Information Technology',
-      'zh-CN': '上海聚怡信息技术有限公司',
-      'zh-HK': '上海聚怡信息技術有限公司',
+      en: 'JUE',
+      'zh-CN': 'JUE',
+      'zh-HK': 'JUE',
     },
     role: {
       en: 'Tech Lead',
@@ -282,7 +282,7 @@ export const HOME_EXPERIENCE: HomeExperience[] = [
       'zh-HK':
         '主導多款出海 SaaS 產品的全棧系統架構與 AI 能力落地，建設 Vue/Nuxt 元件體系與高可用後端服務，支撐百萬級用戶訪問並帶領團隊持續迭代。',
     },
-    url: 'https://www.juyir.com',
+    url: 'https://www.jue.net.cn',
   },
   {
     id: 'giant',
@@ -442,11 +442,11 @@ export const HOME_CONNECT = {
     {
       id: 'telegram',
       label: {
-        en: 'Telegram (@xiangjianfeng)',
-        'zh-CN': 'Telegram (@xiangjianfeng)',
-        'zh-HK': 'Telegram (@xiangjianfeng)',
+        en: 'Telegram (@xiangcodes)',
+        'zh-CN': 'Telegram (@xiangcodes)',
+        'zh-HK': 'Telegram (@xiangcodes)',
       },
-      href: 'https://t.me/xiangjianfeng',
+      href: 'https://t.me/xiangcodes',
       external: true,
     },
     {

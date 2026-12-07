@@ -1,0 +1,43 @@
+---
+import { SITE } from '../../config';
+import BlogListPage from '../../components/BlogListPage.astro';
+import { NON_DEFAULT_ROUTE_LANGS, type SiteLang } from '../../lib/i18n';
+import { getAllPosts, getCategories } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const allPosts = await getAllPosts();
+  const categories = getCategories(allPosts);
+  const totalPages = Math.max(1, Math.ceil(allPosts.length / SITE.postsPerPage));
+  const pagePosts = allPosts.slice(0, SITE.postsPerPage);
+
+  return NON_DEFAULT_ROUTE_LANGS.map(({ param, lang }) => ({
+    params: { lang: param },
+    props: {
+      lang,
+      posts: pagePosts,
+      categories,
+      totalCount: allPosts.length,
+      totalPages,
+    },
+  }));
+}
+
+interface Props {
+  lang: SiteLang;
+  posts: Awaited<ReturnType<typeof getAllPosts>>;
+  categories: ReturnType<typeof getCategories>;
+  totalCount: number;
+  totalPages: number;
+}
+
+const { lang, posts, categories, totalCount, totalPages } = Astro.props;
+---
+
+<BlogListPage
+  posts={posts}
+  categories={categories}
+  totalCount={totalCount}
+  currentPage={1}
+  totalPages={totalPages}
+  lang={lang}
+/>

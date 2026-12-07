@@ -1,13 +1,6 @@
 ---
-import { SITE } from '../../config';
-import HomeLayout from '../../layouts/HomeLayout.astro';
-import '../../styles/blog.css';
-import { formatDate, formatShortDate, getAllPosts, getCategories } from '../../lib/posts';
-import {
-  buildBreadcrumbJsonLd,
-  buildCollectionPageJsonLd,
-  stripMarkdownTitle,
-} from '../../lib/seo';
+import CategoryPage from '../../components/pages/CategoryPage.astro';
+import { getAllPosts, getCategories } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -24,109 +17,12 @@ export async function getStaticPaths() {
 }
 
 const { category, categories, totalCount, posts } = Astro.props;
-const categoryDesc = `NIPAO 博客「${category.name}」分类下的全部 ${posts.length} 篇技术笔记与实用分享。`;
-const categoryUrl = `/category/${category.slug}/`;
-const jsonLd = [
-  buildCollectionPageJsonLd({
-    name: `${category.name} · ${SITE.fullTitle}`,
-    description: categoryDesc,
-    url: categoryUrl,
-    posts,
-  }),
-  buildBreadcrumbJsonLd([
-    { name: '首页', url: '/' },
-    { name: category.name, url: categoryUrl },
-  ]),
-];
 ---
 
-<HomeLayout
-  title={`${category.name} · ${SITE.title}`}
-  description={categoryDesc}
-  jsonLd={jsonLd}
-  showFooter={true}
->
-  <div class="home-col blog-page">
-    <section class="blog-masthead reveal">
-      <div class="blog-masthead-head">
-        <h1 class="blog-masthead-title">{category.name}</h1>
-        <span class="blog-masthead-sub">分类 · 共 {posts.length} 篇文章</span>
-      </div>
-      <p class="blog-masthead-desc">
-        浏览「{category.name}」分类下的全部技术笔记与分享。
-      </p>
-    </section>
-
-    <nav class="blog-tabs reveal reveal-d1" aria-label="文章分类">
-      <a href="/" class="blog-tab">
-        <span>全部</span>
-        <span class="blog-tab-count">{totalCount}</span>
-      </a>
-      {categories.map((cat) => (
-        <a
-          href={`/category/${cat.slug}/`}
-          class="blog-tab"
-          aria-current={cat.slug === category.slug ? 'page' : undefined}
-        >
-          <span>{cat.name}</span>
-          <span class="blog-tab-count">{cat.count}</span>
-        </a>
-      ))}
-    </nav>
-
-    <ol class="blog-list reveal reveal-d2">
-      {posts.map((post, index) => (
-        <li class="blog-item">
-          <article class="blog-row">
-            <a href={`/posts/${post.data.slug}/`} class="blog-thumb" tabindex="-1" aria-hidden="true">
-              {post.data.cover ? (
-                <img
-                  src={post.data.cover}
-                  alt={post.data.title}
-                  loading={index < 3 ? 'eager' : 'lazy'}
-                  decoding="async"
-                />
-              ) : (
-                <div class="blog-thumb-fallback">
-                  <span>{formatShortDate(post.data.date)}</span>
-                </div>
-              )}
-            </a>
-
-            <div class="blog-row-content">
-              <h2 class="blog-row-title">
-                <a href={`/posts/${post.data.slug}/`}>{stripMarkdownTitle(post.data.title)}</a>
-              </h2>
-              {post.data.excerpt && <p class="blog-row-excerpt">{post.data.excerpt}</p>}
-              <div class="blog-row-meta">
-                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-                <span class="blog-meta-sep" aria-hidden="true">·</span>
-                <span>{post.data.readingMinutes} 分钟阅读</span>
-              </div>
-            </div>
-
-            <a
-              href={`/posts/${post.data.slug}/`}
-              class="blog-arrow"
-              tabindex="-1"
-              aria-hidden="true"
-            >
-              <span class="writing-arrow-mask">
-                <span class="writing-arrow-track">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12h14"></path>
-                    <path d="m12 5 7 7-7 7"></path>
-                  </svg>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12h14"></path>
-                    <path d="m12 5 7 7-7 7"></path>
-                  </svg>
-                </span>
-              </span>
-            </a>
-          </article>
-        </li>
-      ))}
-    </ol>
-  </div>
-</HomeLayout>
+<CategoryPage
+  category={category}
+  categories={categories}
+  totalCount={totalCount}
+  posts={posts}
+  lang="en"
+/>

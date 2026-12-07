@@ -1,0 +1,50 @@
+---
+import CategoryPage from '../../../components/pages/CategoryPage.astro';
+import { NON_DEFAULT_ROUTE_LANGS, type SiteLang } from '../../../lib/i18n';
+import {
+  getAllPosts,
+  getCategories,
+  type BlogPost,
+  type CategoryInfo,
+} from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const categories = getCategories(posts);
+
+  const paths = [];
+  for (const { param, lang } of NON_DEFAULT_ROUTE_LANGS) {
+    for (const cat of categories) {
+      paths.push({
+        params: { lang: param, slug: cat.slug },
+        props: {
+          lang,
+          category: cat,
+          categories,
+          totalCount: posts.length,
+          posts: posts.filter((p) => p.data.categorySlug === cat.slug),
+        },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  lang: SiteLang;
+  category: CategoryInfo;
+  categories: CategoryInfo[];
+  totalCount: number;
+  posts: BlogPost[];
+}
+
+const { lang, category, categories, totalCount, posts } = Astro.props;
+---
+
+<CategoryPage
+  category={category}
+  categories={categories}
+  totalCount={totalCount}
+  posts={posts}
+  lang={lang}
+/>

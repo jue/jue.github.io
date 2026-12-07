@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import { marked } from 'marked';
 import { SITE } from '../../config';
 import HomeLayout from '../../layouts/HomeLayout.astro';
+import { detectContentLang, localizePath, UI } from '../../lib/i18n';
 import '../../styles/prose.css';
 import {
   formatDate,
@@ -36,6 +37,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 const comments = getCommentsForIssue(post.data.issueNumber);
 
 const cleanTitle = stripMarkdownTitle(post.data.title);
+const contentLang = detectContentLang(cleanTitle);
 const canonicalUrl = toAbsoluteUrl(`/posts/${post.data.slug}/`);
 const ogImage = post.data.cover
   ? toAbsoluteUrl(post.data.cover)
@@ -46,8 +48,11 @@ const showUpdated =
 const jsonLd = [
   buildArticleJsonLd(post, canonicalUrl, ogImage),
   buildBreadcrumbJsonLd([
-    { name: '首页', url: '/' },
-    { name: post.data.category, url: `/category/${post.data.categorySlug}/` },
+    { name: UI[contentLang].home, url: localizePath('/', contentLang) },
+    {
+      name: post.data.category,
+      url: localizePath(`/category/${post.data.categorySlug}/`, contentLang),
+    },
     { name: cleanTitle, url: `/posts/${post.data.slug}/` },
   ]),
 ];
@@ -58,11 +63,13 @@ const renderedComments = await Promise.all(
     html: await marked.parse(c.body, { gfm: true, breaks: true }),
   }))
 );
+const commentWordEn = renderedComments.length === 1 ? 'comment' : 'comments';
 ---
 
 <HomeLayout
   title={`${cleanTitle} · ${SITE.title}`}
   description={post.data.excerpt || cleanTitle}
+  lang={contentLang}
   image={post.data.cover || undefined}
   imageAlt={cleanTitle}
   jsonLd={jsonLd}
@@ -78,7 +85,7 @@ const renderedComments = await Promise.all(
   <div class="article-wrap">
     <div class="home-col reveal">
       <div class="article-back-row">
-        <a href="/" class="article-back">
+        <a href="/" data-localize-path="/" class="article-back">
           <span class="article-back-mask" aria-hidden="true">
             <span class="article-back-track">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -91,13 +98,24 @@ const renderedComments = await Promise.all(
               </svg>
             </span>
           </span>
-          <span>返回文章列表</span>
+          <span data-lang="en">Back to posts</span>
+          <span data-lang="zh-CN">返回文章列表</span>
+          <span data-lang="zh-HK">返回文章列表</span>
         </a>
 
-        <nav class="article-breadcrumb" aria-label="面包屑导航">
-          <a href="/">首页</a>
+        <nav class="article-breadcrumb" aria-label="Breadcrumb">
+          <a href="/" data-localize-path="/">
+            <span data-lang="en">Home</span>
+            <span data-lang="zh-CN">首页</span>
+            <span data-lang="zh-HK">首頁</span>
+          </a>
           <span aria-hidden="true">/</span>
-          <a href={`/category/${post.data.categorySlug}/`}>{post.data.category}</a>
+          <a
+            href={`/category/${post.data.categorySlug}/`}
+            data-localize-path={`/category/${post.data.categorySlug}/`}
+          >
+            {post.data.category}
+          </a>
         </nav>
       </div>
 
@@ -108,16 +126,27 @@ const renderedComments = await Promise.all(
             <>
               <span class="article-meta-sep" aria-hidden="true">·</span>
               <span>
-                更新于 <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated)}</time>
+                <span data-lang="en">Updated </span>
+                <span data-lang="zh-CN">更新于 </span>
+                <span data-lang="zh-HK">更新於 </span>
+                <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated)}</time>
               </span>
             </>
           )}
           <span class="article-meta-sep" aria-hidden="true">·</span>
-          <a href={`/category/${post.data.categorySlug}/`} class="article-meta-link">
+          <a
+            href={`/category/${post.data.categorySlug}/`}
+            data-localize-path={`/category/${post.data.categorySlug}/`}
+            class="article-meta-link"
+          >
             {post.data.category}
           </a>
           <span class="article-meta-sep" aria-hidden="true">·</span>
-          <span>{post.data.readingMinutes} 分钟阅读</span>
+          <span>
+            <span data-lang="en">{post.data.readingMinutes} min read</span>
+            <span data-lang="zh-CN">{post.data.readingMinutes} 分钟阅读</span>
+            <span data-lang="zh-HK">{post.data.readingMinutes} 分鐘閱讀</span>
+          </span>
           <span class="article-meta-sep" aria-hidden="true">·</span>
           <a
             href={post.data.issueUrl}
@@ -141,9 +170,13 @@ const renderedComments = await Promise.all(
       </div>
 
       {tocHeadings.length > 0 && (
-        <aside class="article-toc-rail" aria-label="文章目录">
+        <aside class="article-toc-rail" aria-label="Table of contents">
           <nav class="article-toc">
-            <p class="toc-title">目录</p>
+            <p class="toc-title">
+              <span data-lang="en">Contents</span>
+              <span data-lang="zh-CN">目录</span>
+              <span data-lang="zh-HK">目錄</span>
+            </p>
             <ul class="toc-list" id="toc-list">
               {tocHeadings.map((h) => (
                 <li class={h.depth === 3 ? 'toc-item-h3' : ''}>
@@ -160,11 +193,15 @@ const renderedComments = await Promise.all(
 
     <div class="home-col">
       {(prevPost || nextPost) && (
-        <nav class="article-post-nav" aria-label="相邻文章">
+        <nav class="article-post-nav" aria-label="Adjacent posts">
           <div>
             {prevPost && (
               <a href={`/posts/${prevPost.data.slug}/`} class="article-post-nav-link">
-                <span class="article-post-nav-dir">← 上一篇</span>
+                <span class="article-post-nav-dir">
+                  <span data-lang="en">← Previous</span>
+                  <span data-lang="zh-CN">← 上一篇</span>
+                  <span data-lang="zh-HK">← 上一篇</span>
+                </span>
                 <span class="article-post-nav-title">{stripMarkdownTitle(prevPost.data.title)}</span>
               </a>
             )}
@@ -175,7 +212,11 @@ const renderedComments = await Promise.all(
                 href={`/posts/${nextPost.data.slug}/`}
                 class="article-post-nav-link article-post-nav-link--next"
               >
-                <span class="article-post-nav-dir">下一篇 →</span>
+                <span class="article-post-nav-dir">
+                  <span data-lang="en">Next →</span>
+                  <span data-lang="zh-CN">下一篇 →</span>
+                  <span data-lang="zh-HK">下一篇 →</span>
+                </span>
                 <span class="article-post-nav-title">{stripMarkdownTitle(nextPost.data.title)}</span>
               </a>
             )}
@@ -187,7 +228,11 @@ const renderedComments = await Promise.all(
         <section class="article-related" aria-labelledby="related-heading">
           <div class="article-related-head">
             <h2 class="article-related-title" id="related-heading">Related</h2>
-            <span class="article-related-sub">相关阅读</span>
+            <span class="article-related-sub">
+              <span data-lang="en">Further Reading</span>
+              <span data-lang="zh-CN">相关阅读</span>
+              <span data-lang="zh-HK">相關閱讀</span>
+            </span>
           </div>
           <ul class="article-related-list">
             {relatedPosts.map((rel) => (
@@ -204,12 +249,20 @@ const renderedComments = await Promise.all(
         </section>
       )}
 
-      <section class="article-comments" aria-label="评论讨论">
+      <section class="article-comments" aria-label="Comments">
         <div class="article-comments-head">
           <div class="article-comments-heading">
             <h2 class="article-comments-title">Comments</h2>
             <span class="article-comments-count">
-              {renderedComments.length > 0 ? `评论 · ${renderedComments.length}` : '评论'}
+              <span data-lang="en">
+                {renderedComments.length > 0 ? `${renderedComments.length} ${commentWordEn}` : 'Discussion'}
+              </span>
+              <span data-lang="zh-CN">
+                {renderedComments.length > 0 ? `评论 · ${renderedComments.length}` : '评论'}
+              </span>
+              <span data-lang="zh-HK">
+                {renderedComments.length > 0 ? `評論 · ${renderedComments.length}` : '評論'}
+              </span>
             </span>
           </div>
           <a
@@ -218,7 +271,9 @@ const renderedComments = await Promise.all(
             rel="noopener noreferrer"
             class="article-discuss-btn"
           >
-            <span>前往 GitHub 参与讨论</span>
+            <span data-lang="en">Discuss on GitHub</span>
+            <span data-lang="zh-CN">前往 GitHub 参与讨论</span>
+            <span data-lang="zh-HK">前往 GitHub 參與討論</span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 17 17 7"></path>
               <path d="M7 7h10v10"></path>
@@ -264,18 +319,33 @@ const renderedComments = await Promise.all(
             ))}
           </ol>
         ) : (
-          <p class="article-comments-empty">暂无评论，欢迎前往 GitHub Issue 留言交流。</p>
+          <p class="article-comments-empty">
+            <span data-lang="en">No comments yet. Join the discussion on GitHub Issues.</span>
+            <span data-lang="zh-CN">暂无评论，欢迎前往 GitHub Issue 留言交流。</span>
+            <span data-lang="zh-HK">暫無評論，歡迎前往 GitHub Issue 留言交流。</span>
+          </p>
         )}
       </section>
     </div>
   </div>
 
-  <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="放大查看图片">
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Zoom image">
     <img id="lightbox-img" src="" alt="" />
   </div>
 
   <script is:inline>
     (() => {
+      const COPY_LABELS = {
+        en: { copy: 'Copy', copied: 'Copied', failed: 'Failed' },
+        'zh-CN': { copy: '复制', copied: '已复制', failed: '复制失败' },
+        'zh-HK': { copy: '複製', copied: '已複製', failed: '複製失敗' },
+      };
+
+      const getCopyLabels = () => {
+        const lang = document.documentElement.dataset.siteLang || 'en';
+        return COPY_LABELS[lang] || COPY_LABELS.en;
+      };
+
       // 1px Reading progress bar
       const bar = document.getElementById('reading-progress');
       const updateProgress = () => {
@@ -287,6 +357,7 @@ const renderedComments = await Promise.all(
       updateProgress();
       window.addEventListener('scroll', updateProgress, { passive: true });
 
+      const copyButtons = [];
       const prose = document.getElementById('article-prose');
       if (prose) {
         // Wrap tables for horizontal overflow safety
@@ -307,21 +378,31 @@ const renderedComments = await Promise.all(
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'copy-code-btn';
-          btn.textContent = '复制';
+          btn.textContent = getCopyLabels().copy;
+          copyButtons.push(btn);
+
           btn.addEventListener('click', async () => {
+            const labels = getCopyLabels();
             try {
               await navigator.clipboard.writeText(pre.textContent || '');
-              btn.textContent = '已复制';
+              btn.textContent = labels.copied;
               btn.dataset.copied = 'true';
               setTimeout(() => {
-                btn.textContent = '复制';
+                btn.textContent = getCopyLabels().copy;
                 delete btn.dataset.copied;
               }, 1600);
             } catch {
-              btn.textContent = '复制失败';
+              btn.textContent = labels.failed;
             }
           });
           wrap.appendChild(btn);
+        });
+
+        window.addEventListener('nipao:langchange', () => {
+          const labels = getCopyLabels();
+          copyButtons.forEach((btn) => {
+            btn.textContent = btn.dataset.copied === 'true' ? labels.copied : labels.copy;
+          });
         });
 
         // Lightbox for article images

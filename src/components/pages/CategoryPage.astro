@@ -1,0 +1,137 @@
+---
+import { SITE } from '../../config';
+import HomeLayout from '../../layouts/HomeLayout.astro';
+import { localizePath, UI, type SiteLang } from '../../lib/i18n';
+import '../../styles/blog.css';
+import {
+  formatDate,
+  formatShortDate,
+  type BlogPost,
+  type CategoryInfo,
+} from '../../lib/posts';
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  stripMarkdownTitle,
+} from '../../lib/seo';
+
+interface Props {
+  category: CategoryInfo;
+  categories: CategoryInfo[];
+  totalCount: number;
+  posts: BlogPost[];
+  lang?: SiteLang;
+}
+
+const { category, categories, totalCount, posts, lang = 'en' } = Astro.props;
+const copy = UI[lang];
+
+const basePath = `/category/${category.slug}/`;
+const categoryUrl = localizePath(basePath, lang);
+const categoryDesc = copy.categoryDesc(category.name, posts.length);
+
+const jsonLd = [
+  buildCollectionPageJsonLd({
+    name: `${category.name} · ${SITE.i18n.fullTitle[lang]}`,
+    description: categoryDesc,
+    url: categoryUrl,
+    posts,
+    lang,
+  }),
+  buildBreadcrumbJsonLd([
+    { name: copy.home, url: localizePath('/', lang) },
+    { name: category.name, url: categoryUrl },
+  ]),
+];
+---
+
+<HomeLayout
+  title={copy.categoryTitle(category.name)}
+  description={categoryDesc}
+  lang={lang}
+  localizedBasePath={basePath}
+  jsonLd={jsonLd}
+  showFooter={true}
+>
+  <div class="home-col blog-page">
+    <section class="blog-masthead reveal">
+      <div class="blog-masthead-head">
+        <h1 class="blog-masthead-title">{category.name}</h1>
+        <span class="blog-masthead-sub">{copy.categorySub(posts.length)}</span>
+      </div>
+      <p class="blog-masthead-desc">{copy.categoryLead(category.name)}</p>
+    </section>
+
+    <nav class="blog-tabs reveal reveal-d1" aria-label={copy.categoriesLabel}>
+      <a href={localizePath('/', lang)} class="blog-tab">
+        <span>{copy.all}</span>
+        <span class="blog-tab-count">{totalCount}</span>
+      </a>
+      {categories.map((cat) => (
+        <a
+          href={localizePath(`/category/${cat.slug}/`, lang)}
+          class="blog-tab"
+          aria-current={cat.slug === category.slug ? 'page' : undefined}
+        >
+          <span>{cat.name}</span>
+          <span class="blog-tab-count">{cat.count}</span>
+        </a>
+      ))}
+    </nav>
+
+    <ol class="blog-list reveal reveal-d2">
+      {posts.map((post, index) => (
+        <li class="blog-item">
+          <article class="blog-row">
+            <a href={`/posts/${post.data.slug}/`} class="blog-thumb" tabindex="-1" aria-hidden="true">
+              {post.data.cover ? (
+                <img
+                  src={post.data.cover}
+                  alt={stripMarkdownTitle(post.data.title)}
+                  loading={index < 3 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+              ) : (
+                <div class="blog-thumb-fallback">
+                  <span>{formatShortDate(post.data.date)}</span>
+                </div>
+              )}
+            </a>
+
+            <div class="blog-row-content">
+              <h2 class="blog-row-title">
+                <a href={`/posts/${post.data.slug}/`}>{stripMarkdownTitle(post.data.title)}</a>
+              </h2>
+              {post.data.excerpt && <p class="blog-row-excerpt">{post.data.excerpt}</p>}
+              <div class="blog-row-meta">
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                <span class="blog-meta-sep" aria-hidden="true">·</span>
+                <span>{copy.minRead(post.data.readingMinutes)}</span>
+              </div>
+            </div>
+
+            <a
+              href={`/posts/${post.data.slug}/`}
+              class="blog-arrow"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <span class="writing-arrow-mask">
+                <span class="writing-arrow-track">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                  </svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                  </svg>
+                </span>
+              </span>
+            </a>
+          </article>
+        </li>
+      ))}
+    </ol>
+  </div>
+</HomeLayout>
