@@ -31,8 +31,14 @@ export function buildPersonJsonLd() {
     '@type': 'Person',
     '@id': `${SITE.url}/#person`,
     name: SITE.author,
-    url: `${SITE.url}/about/`,
-    image: toAbsoluteUrl('/apple-touch-icon.png'),
+    alternateName: ['项剑锋', '项码士', 'Xiang Jianfeng', 'Xiangmashi', 'Jue'],
+    url: 'https://www.xiangjianfeng.com',
+    image: toAbsoluteUrl('/avatar.jpg'),
+    jobTitle: 'Full-Stack Developer & Tech Lead',
+    workLocation: [
+      { '@type': 'Place', name: 'Shanghai' },
+      { '@type': 'Place', name: 'Hong Kong' },
+    ],
     sameAs: [...SITE.sameAs],
   };
 }
@@ -64,8 +70,9 @@ export function buildProfilePageJsonLd() {
         '@type': 'ProfilePage',
         '@id': `${SITE.url}/about/#profilepage`,
         url: `${SITE.url}/about/`,
-        name: `关于 ${SITE.author} · ${SITE.title}`,
-        inLanguage: SITE.lang,
+        name: `About Xiang Jianfeng (Xiangmashi) · ${SITE.title}`,
+        alternateName: `关于 ${SITE.author} · ${SITE.title}`,
+        inLanguage: ['en', 'zh-CN', 'zh-HK'],
         mainEntity: { '@id': `${SITE.url}/#person` },
       },
       buildPersonJsonLd(),

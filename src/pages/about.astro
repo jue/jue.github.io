@@ -3,6 +3,7 @@ import ProjectPreview from '../components/home/ProjectPreview.astro';
 import { SITE } from '../config';
 import {
   HOME_ABOUT,
+  HOME_EXPERIENCE,
   HOME_IDENTITY,
   HOME_META,
   HOME_PROJECTS,
@@ -20,62 +21,324 @@ const jsonLd = [
     { name: '关于', url: '/about/' },
   ]),
 ];
+
+const titles = HOME_META.title;
+const descriptions = HOME_META.description;
 ---
 
 <HomeLayout
-  title={`关于 ${HOME_IDENTITY.name} · ${SITE.fullTitle}`}
-  description={HOME_META.description}
+  title={HOME_META.title.en}
+  description={HOME_META.description.en}
+  lang="en"
   jsonLd={jsonLd}
   showFooter={true}
+  trilingualFooter={true}
 >
+  <Fragment slot="head">
+    <script is:inline define:vars={{ titles, descriptions }}>
+      (() => {
+        const normalize = (value) => {
+          if (!value) return null;
+          const v = String(value).trim().toLowerCase();
+          if (v === 'en') return 'en';
+          if (v === 'zh-hk' || v === 'hk' || v === 'zh-hant') return 'zh-HK';
+          if (v === 'zh' || v === 'zh-cn' || v === 'cn' || v === 'zh-hans') return 'zh-CN';
+          return null;
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const queryLang = normalize(params.get('lang'));
+        let storedLang = null;
+        try {
+          storedLang = normalize(localStorage.getItem('nipao-about-lang'));
+        } catch {}
+
+        const lang = queryLang || storedLang || 'en';
+        document.documentElement.dataset.aboutLang = lang;
+        document.documentElement.lang = lang;
+        if (titles[lang]) document.title = titles[lang];
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc && descriptions[lang]) {
+          metaDesc.setAttribute('content', descriptions[lang]);
+        }
+      })();
+    </script>
+  </Fragment>
+
+  <div slot="header-actions" id="language-picker" class="lang-picker">
+    <button
+      id="language-trigger"
+      type="button"
+      class="home-icon-btn lang-trigger"
+      aria-label="Switch language"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-controls="language-menu"
+    >
+      <span class="lang-trigger-icon" data-lang="en" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 6.5H4.5v11H10M4.5 12H9M13.5 10.5v7M13.5 13a3 3 0 0 1 6 0v4.5"></path>
+        </svg>
+      </span>
+      <span class="lang-trigger-icon" data-lang="zh-CN" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 8h14v7H5ZM12 4v16"></path>
+        </svg>
+      </span>
+      <span class="lang-trigger-icon" data-lang="zh-HK" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 6.5v11M10.5 6.5v11M4.5 12h6M14 6.5v11M19.5 6.5 14 12l5.5 5.5"></path>
+        </svg>
+      </span>
+      <span class="lang-tooltip" aria-hidden="true">
+        <span data-lang="en">Switch language</span>
+        <span data-lang="zh-CN">切换语言</span>
+        <span data-lang="zh-HK">切換語言</span>
+      </span>
+    </button>
+
+    <div
+      id="language-menu"
+      class="lang-menu"
+      role="menu"
+      aria-label="Switch language"
+      aria-hidden="true"
+      inert
+      data-open="false"
+    >
+      <button
+        type="button"
+        class="lang-option"
+        role="menuitemradio"
+        aria-checked="true"
+        aria-current="true"
+        tabindex="-1"
+        data-language-option
+        data-set-lang="en"
+        lang="en"
+      >
+        <span class="lang-option-main">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 6.5H4.5v11H10M4.5 12H9M13.5 10.5v7M13.5 13a3 3 0 0 1 6 0v4.5"></path>
+          </svg>
+          <span>English</span>
+        </span>
+        <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 12 4 4L19 6"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="lang-option"
+        role="menuitemradio"
+        aria-checked="false"
+        tabindex="-1"
+        data-language-option
+        data-set-lang="zh-CN"
+        lang="zh-CN"
+      >
+        <span class="lang-option-main">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 8h14v7H5ZM12 4v16"></path>
+          </svg>
+          <span>简体中文</span>
+        </span>
+        <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 12 4 4L19 6"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="lang-option"
+        role="menuitemradio"
+        aria-checked="false"
+        tabindex="-1"
+        data-language-option
+        data-set-lang="zh-HK"
+        lang="zh-HK"
+      >
+        <span class="lang-option-main">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 6.5v11M10.5 6.5v11M4.5 12h6M14 6.5v11M19.5 6.5 14 12l5.5 5.5"></path>
+          </svg>
+          <span>繁體中文</span>
+        </span>
+        <svg class="lang-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 12 4 4L19 6"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
   <!-- 1. Hero / Identity -->
   <section class="home-col home-hero reveal">
     <div class="hero-identity">
       <div class="hero-avatar">
-        <img src="/logo.svg" alt="NIPAO 标识" width="56" height="56" loading="eager" />
+        <img
+          src="/avatar.webp"
+          alt="Xiang Jianfeng (Xiangmashi) / 项剑锋（项码士）"
+          width="64"
+          height="64"
+          loading="eager"
+        />
       </div>
-      <div>
-        <h1 class="hero-name">你好，我是 {HOME_IDENTITY.name}</h1>
-        <p class="hero-role">{HOME_IDENTITY.role}</p>
+      <div class="hero-identity-copy">
+        <h1 class="hero-name">
+          <span data-lang="en">{HOME_IDENTITY.greeting.en}</span>
+          <span data-lang="zh-CN">{HOME_IDENTITY.greeting['zh-CN']}</span>
+          <span data-lang="zh-HK">{HOME_IDENTITY.greeting['zh-HK']}</span>
+        </h1>
+        <p class="hero-role">
+          <span data-lang="en">{HOME_IDENTITY.role.en}</span>
+          <span data-lang="zh-CN">{HOME_IDENTITY.role['zh-CN']}</span>
+          <span data-lang="zh-HK">{HOME_IDENTITY.role['zh-HK']}</span>
+        </p>
       </div>
     </div>
 
-    <div class="hero-bio">
+    <div class="hero-bio" data-lang="en">
       <p>
-        <strong>{HOME_IDENTITY.tagline}</strong>这里是 <strong>NIPAO</strong>，一个把想法变成小作品的灵感实验室。
+        <strong>{HOME_IDENTITY.tagline.en}</strong> I&apos;m Xiang Jianfeng—also known online as <strong>Xiangmashi</strong>—a full-stack developer and tech lead based in <strong>Shanghai / Hong Kong</strong> with 15+ years of engineering experience, and the creator behind the <strong>NIPAO</strong> idea lab.
       </p>
       <p>
-        我在这里持续折腾独立 <strong>Web 工具</strong>与有趣的小项目，解决一个小问题、重温一段旧时光，或者单纯做点顺手好用的东西。
+        I spend my time building global <strong>SaaS products</strong> and lightweight independent <strong>web tools</strong>—from <a
+          href="https://www.bimgo.net"
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >BIMGO</a>, an AI-powered online BIM workspace, to minimalist utilities for image hosting, Markdown publishing, and browser-native classics.
       </p>
       <p>
-        平时也会把前后端开发、自托管实践与效率工具记录在<a href="/" class="inline-link">博客</a>里，所有文章由 <a
+        This blog is where I write about full-stack architecture, self-hosted infrastructure, and AI-assisted engineering workflows. Every post is powered by <a
           href={`https://github.com/${SITE.githubRepo}/issues`}
           class="inline-link"
           target="_blank"
           rel="noopener noreferrer"
-        >GitHub Issues</a> 驱动，也可在 <a
+        >GitHub Issues</a>, and you can also find me on <a
+          href={HOME_IDENTITY.personalUrl}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >xiangjianfeng.com</a>, <a
+          href={HOME_IDENTITY.labUrlEn}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >nipao.com</a>, <a
           href={HOME_IDENTITY.githubUrl}
           class="inline-link"
           target="_blank"
           rel="noopener noreferrer"
-        >GitHub</a> 与 <a
-          href={HOME_IDENTITY.labUrl}
+        >GitHub</a>, and <a
+          href={HOME_IDENTITY.xUrl}
           class="inline-link"
           target="_blank"
           rel="noopener noreferrer"
-        >nipao.com</a> 找到我。
+        >X</a>.
+      </p>
+    </div>
+
+    <div class="hero-bio" data-lang="zh-CN">
+      <p>
+        <strong>{HOME_IDENTITY.tagline['zh-CN']}</strong> 我是项剑锋，社区里也常叫我<strong>项码士</strong>——一名深耕全栈与工程化十余年的开发者，目前工作生活于<strong>上海 / 香港</strong>，担任技术负责人，同时打理 <strong>NIPAO</strong> 灵感实验室。
+      </p>
+      <p>
+        工作与业余之间，我持续在出海赛道打磨面向全球用户的 <strong>SaaS 产品</strong> 与轻量独立的 <strong>Web 工具</strong>——从 AI 驱动的在线 BIM 协作平台 <a
+          href="https://www.bimgo.net"
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >BIMGO</a>，到顺手好用的图床、Markdown 发布工具与浏览器经典小游戏。
+      </p>
+      <p>
+        这里记录我的全栈架构思考、云原生自托管实践与 AI 编程工作流。所有文章由 <a
+          href={`https://github.com/${SITE.githubRepo}/issues`}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub Issues</a> 驱动，你也可以在 <a
+          href={HOME_IDENTITY.personalUrl}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >xiangjianfeng.com</a>、<a
+          href={HOME_IDENTITY.labUrlZh}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >nipao.com</a>、<a
+          href={HOME_IDENTITY.githubUrl}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub</a> 或 <a
+          href={HOME_IDENTITY.xUrl}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >X</a> 找到我。
+      </p>
+    </div>
+
+    <div class="hero-bio" data-lang="zh-HK">
+      <p>
+        <strong>{HOME_IDENTITY.tagline['zh-HK']}</strong> 我是項劍鋒，社區裏也常叫我<strong>項碼士</strong>——一名深耕全棧軟件開發與工程化十餘年的開發者，目前工作生活於<strong>上海 / 香港</strong>，擔任技術負責人，同時打理 <strong>NIPAO</strong> 靈感實驗室。
+      </p>
+      <p>
+        工作與業餘之間，我持續在出海賽道打磨面向全球用戶的 <strong>SaaS 產品</strong> 與輕量獨立的 <strong>Web 項目</strong>——從 AI 驅動的網上 BIM 協作平台 <a
+          href="https://www.bimgo.net"
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >BIMGO</a>，到順手好用的圖片寄存、Markdown 網頁發佈工具與瀏覽器經典小遊戲。
+      </p>
+      <p>
+        這裏記錄我的全棧系統架構思考、雲端自託管實踐與 AI 編程工作流。所有文章由 <a
+          href={`https://github.com/${SITE.githubRepo}/issues`}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub Issues</a> 驅動，你亦可以在 <a
+          href={HOME_IDENTITY.personalUrl}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >xiangjianfeng.com</a>、<a
+          href={HOME_IDENTITY.labUrlHk}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >nipao.com</a>、<a
+          href={HOME_IDENTITY.githubUrl}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub</a> 或 <a
+          href={HOME_IDENTITY.xUrl}
+          class="inline-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >X</a> 找到我。
       </p>
     </div>
 
     <div class="hero-cta-row">
       <a href="/" class="hero-primary-link">
-        <span>阅读博客</span>
+        <span data-lang="en">Read the blog</span>
+        <span data-lang="zh-CN">阅读博客</span>
+        <span data-lang="zh-HK">閱讀網誌</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h14"></path>
           <path d="m12 5 7 7-7 7"></path>
         </svg>
       </a>
-      <span class="hero-secondary-note">已发布 {allPosts.length} 篇技术笔记与分享</span>
+      <span class="hero-secondary-note">
+        <span data-lang="en">{allPosts.length} technical notes &amp; articles</span>
+        <span data-lang="zh-CN">已发布 {allPosts.length} 篇技术笔记与分享</span>
+        <span data-lang="zh-HK">已發佈 {allPosts.length} 篇技術筆記與分享</span>
+      </span>
     </div>
   </section>
 
@@ -84,11 +347,15 @@ const jsonLd = [
     <div class="home-col">
       <div class="home-section-head">
         <h2 class="home-section-title" id="highlights-heading">Highlights</h2>
-        <span class="home-section-sub">灵感实验室</span>
+        <span class="home-section-sub">
+          <span data-lang="en">Selected Works</span>
+          <span data-lang="zh-CN">灵感实验室</span>
+          <span data-lang="zh-HK">靈感實驗室</span>
+        </span>
       </div>
     </div>
 
-    <div class="highlights-scroller" aria-label="NIPAO 作品精选">
+    <div class="highlights-scroller" aria-label="Selected Works / NIPAO 作品精选">
       <div class="rail-spacer" aria-hidden="true"></div>
       {HOME_PROJECTS.map((project) => (
         <a
@@ -102,10 +369,22 @@ const jsonLd = [
           </div>
           <div class="highlight-meta">
             <div class="highlight-meta-top">
-              <span class="highlight-name">{project.name}</span>
-              <span class="highlight-cat">{project.category}</span>
+              <span class="highlight-name">
+                <span data-lang="en">{project.name.en}</span>
+                <span data-lang="zh-CN">{project.name['zh-CN']}</span>
+                <span data-lang="zh-HK">{project.name['zh-HK']}</span>
+              </span>
+              <span class="highlight-cat">
+                <span data-lang="en">{project.category.en}</span>
+                <span data-lang="zh-CN">{project.category['zh-CN']}</span>
+                <span data-lang="zh-HK">{project.category['zh-HK']}</span>
+              </span>
             </div>
-            <span class="highlight-subtitle">{project.subtitle}</span>
+            <span class="highlight-subtitle">
+              <span data-lang="en">{project.subtitle.en}</span>
+              <span data-lang="zh-CN">{project.subtitle['zh-CN']}</span>
+              <span data-lang="zh-HK">{project.subtitle['zh-HK']}</span>
+            </span>
           </div>
         </a>
       ))}
@@ -113,11 +392,69 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- 3. Projects List -->
-  <section class="home-col home-section reveal reveal-d2" id="projects" aria-labelledby="projects-heading">
+  <!-- 3. Experience -->
+  <section class="home-col home-section reveal reveal-d2" id="experience" aria-labelledby="experience-heading">
+    <div class="home-section-head">
+      <h2 class="home-section-title" id="experience-heading">Experience</h2>
+      <span class="home-section-sub">
+        <span data-lang="en">Career</span>
+        <span data-lang="zh-CN">工作经历</span>
+        <span data-lang="zh-HK">工作經歷</span>
+      </span>
+    </div>
+
+    <ul class="experience-list">
+      {HOME_EXPERIENCE.map((item) => (
+        <li class="experience-item">
+          <a
+            href={item.url}
+            class="experience-row"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <div class="experience-head">
+              <div class="experience-company-wrap">
+                <h3 class="experience-company">
+                  <span data-lang="en">{item.company.en}</span>
+                  <span data-lang="zh-CN">{item.company['zh-CN']}</span>
+                  <span data-lang="zh-HK">{item.company['zh-HK']}</span>
+                  <svg class="experience-ext-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                  </svg>
+                </h3>
+                <span class="experience-role">
+                  <span data-lang="en">{item.role.en}</span>
+                  <span data-lang="zh-CN">{item.role['zh-CN']}</span>
+                  <span data-lang="zh-HK">{item.role['zh-HK']}</span>
+                </span>
+              </div>
+              <span class="experience-period">
+                <span data-lang="en">{item.period.en}</span>
+                <span data-lang="zh-CN">{item.period['zh-CN']}</span>
+                <span data-lang="zh-HK">{item.period['zh-HK']}</span>
+              </span>
+            </div>
+            <p class="experience-summary">
+              <span data-lang="en">{item.summary.en}</span>
+              <span data-lang="zh-CN">{item.summary['zh-CN']}</span>
+              <span data-lang="zh-HK">{item.summary['zh-HK']}</span>
+            </p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 4. Projects List -->
+  <section class="home-col home-section reveal reveal-d3" id="projects" aria-labelledby="projects-heading">
     <div class="home-section-head">
       <h2 class="home-section-title" id="projects-heading">Projects</h2>
-      <span class="home-section-sub">在线作品</span>
+      <span class="home-section-sub">
+        <span data-lang="en">Products &amp; Tools</span>
+        <span data-lang="zh-CN">在线作品</span>
+        <span data-lang="zh-HK">線上項目</span>
+      </span>
     </div>
 
     <ul class="projects-list">
@@ -131,10 +468,22 @@ const jsonLd = [
           >
             <div>
               <div class="project-row-head">
-                <h3 class="project-row-title">{project.name}</h3>
-                <span class="project-row-cat">{project.category}</span>
+                <h3 class="project-row-title">
+                  <span data-lang="en">{project.name.en}</span>
+                  <span data-lang="zh-CN">{project.name['zh-CN']}</span>
+                  <span data-lang="zh-HK">{project.name['zh-HK']}</span>
+                </h3>
+                <span class="project-row-cat">
+                  <span data-lang="en">{project.category.en}</span>
+                  <span data-lang="zh-CN">{project.category['zh-CN']}</span>
+                  <span data-lang="zh-HK">{project.category['zh-HK']}</span>
+                </span>
               </div>
-              <p class="project-row-desc">{project.description}</p>
+              <p class="project-row-desc">
+                <span data-lang="en">{project.description.en}</span>
+                <span data-lang="zh-CN">{project.description['zh-CN']}</span>
+                <span data-lang="zh-HK">{project.description['zh-HK']}</span>
+              </p>
             </div>
             <span class="project-row-action" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -148,8 +497,22 @@ const jsonLd = [
     </ul>
 
     <div class="section-foot-link">
-      <a href={HOME_IDENTITY.labUrl} target="_blank" rel="noopener noreferrer">
+      <a href={HOME_IDENTITY.labUrlEn} target="_blank" rel="noopener noreferrer" data-lang="en">
+        <span>Explore nipao.com Lab</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7"></path>
+          <path d="M7 7h10v10"></path>
+        </svg>
+      </a>
+      <a href={HOME_IDENTITY.labUrlZh} target="_blank" rel="noopener noreferrer" data-lang="zh-CN">
         <span>访问 nipao.com 灵感实验室</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7"></path>
+          <path d="M7 7h10v10"></path>
+        </svg>
+      </a>
+      <a href={HOME_IDENTITY.labUrlHk} target="_blank" rel="noopener noreferrer" data-lang="zh-HK">
+        <span>逛逛 nipao.com 靈感實驗室</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M7 17 17 7"></path>
           <path d="M7 7h10v10"></path>
@@ -158,11 +521,15 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- 4. Writing / Dynamic Recent GitHub Issues Posts -->
-  <section class="home-col home-section reveal reveal-d3" id="writing" aria-labelledby="writing-heading">
+  <!-- 5. Writing / Dynamic Recent GitHub Issues Posts -->
+  <section class="home-col home-section reveal reveal-d4" id="writing" aria-labelledby="writing-heading">
     <div class="home-section-head home-section-head--divided">
       <h2 class="home-section-title" id="writing-heading">Writing</h2>
-      <span class="home-section-sub">最新文章</span>
+      <span class="home-section-sub">
+        <span data-lang="en">Recent Posts</span>
+        <span data-lang="zh-CN">最新文章</span>
+        <span data-lang="zh-HK">最新網誌</span>
+      </span>
     </div>
 
     <ol class="writing-list">
@@ -191,7 +558,11 @@ const jsonLd = [
                 <span aria-hidden="true">·</span>
                 <span>{post.data.category}</span>
                 <span aria-hidden="true">·</span>
-                <span>{post.data.readingMinutes} 分钟阅读</span>
+                <span>
+                  <span data-lang="en">{post.data.readingMinutes} min read</span>
+                  <span data-lang="zh-CN">{post.data.readingMinutes} 分钟阅读</span>
+                  <span data-lang="zh-HK">{post.data.readingMinutes} 分鐘閱讀</span>
+                </span>
               </div>
             </div>
 
@@ -216,32 +587,235 @@ const jsonLd = [
 
     <div class="section-foot-link">
       <a href="/">
-        <span>查看全部 {allPosts.length} 篇文章</span>
+        <span data-lang="en">View all {allPosts.length} posts</span>
+        <span data-lang="zh-CN">查看全部 {allPosts.length} 篇文章</span>
+        <span data-lang="zh-HK">查看全部 {allPosts.length} 篇文章</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h14"></path>
           <path d="m12 5 7 7-7 7"></path>
         </svg>
       </a>
-      <a href="/archive/">按年归档</a>
+      <a href="/archive/">
+        <span data-lang="en">Archive</span>
+        <span data-lang="zh-CN">按年归档</span>
+        <span data-lang="zh-HK">按年歸檔</span>
+      </a>
     </div>
   </section>
 
-  <!-- 5. Stack & Focus -->
-  <section class="home-col home-section reveal reveal-d4" id="stack" aria-labelledby="stack-heading">
+  <!-- 6. Stack & Focus -->
+  <section class="home-col home-section reveal reveal-d5" id="stack" aria-labelledby="stack-heading">
     <div class="home-section-head home-section-head--divided">
       <h2 class="home-section-title" id="stack-heading">Stack</h2>
-      <span class="home-section-sub">技术栈与方向</span>
+      <span class="home-section-sub">
+        <span data-lang="en">Stack &amp; Focus</span>
+        <span data-lang="zh-CN">技术栈与方向</span>
+        <span data-lang="zh-HK">技術棧與方向</span>
+      </span>
     </div>
 
-    <p class="about-prose">{HOME_ABOUT.summary}</p>
+    <p class="about-prose">
+      <span data-lang="en">{HOME_ABOUT.summary.en}</span>
+      <span data-lang="zh-CN">{HOME_ABOUT.summary['zh-CN']}</span>
+      <span data-lang="zh-HK">{HOME_ABOUT.summary['zh-HK']}</span>
+    </p>
 
     <ul class="focus-list">
       {HOME_ABOUT.focusAreas.map((item) => (
         <li class="focus-row">
-          <span class="focus-area">{item.area}</span>
-          <span class="focus-topics">{item.topics}</span>
+          <span class="focus-area">
+            <span data-lang="en">{item.area.en}</span>
+            <span data-lang="zh-CN">{item.area['zh-CN']}</span>
+            <span data-lang="zh-HK">{item.area['zh-HK']}</span>
+          </span>
+          <span class="focus-topics">
+            <span data-lang="en">{item.topics.en}</span>
+            <span data-lang="zh-CN">{item.topics['zh-CN']}</span>
+            <span data-lang="zh-HK">{item.topics['zh-HK']}</span>
+          </span>
         </li>
       ))}
     </ul>
   </section>
+
+  <script is:inline define:vars={{ titles, descriptions }}>
+    (() => {
+      const picker = document.getElementById('language-picker');
+      const trigger = document.getElementById('language-trigger');
+      const menu = document.getElementById('language-menu');
+      const options = Array.from(picker?.querySelectorAll('[data-language-option]') ?? []);
+      if (!picker || !trigger || !menu || !options.length) return;
+
+      const TRIGGER_LABELS = {
+        en: 'Switch language',
+        'zh-CN': '切换语言',
+        'zh-HK': '切換語言',
+      };
+
+      const normalize = (value) => {
+        if (!value) return 'en';
+        const v = String(value).trim().toLowerCase();
+        if (v === 'zh-hk' || v === 'hk' || v === 'zh-hant') return 'zh-HK';
+        if (v === 'zh' || v === 'zh-cn' || v === 'cn' || v === 'zh-hans') return 'zh-CN';
+        return 'en';
+      };
+
+      let isOpen = false;
+
+      function focusOption(index) {
+        if (!options.length) return;
+        const target = (index + options.length) % options.length;
+        options.forEach((opt, idx) => {
+          opt.tabIndex = idx === target ? 0 : -1;
+        });
+        options[target]?.focus();
+      }
+
+      function setOpen(next) {
+        isOpen = next;
+        trigger.setAttribute('aria-expanded', String(next));
+        menu.setAttribute('aria-hidden', String(!next));
+        menu.inert = !next;
+        menu.dataset.open = String(next);
+        if (!next) {
+          options.forEach((opt) => {
+            opt.tabIndex = -1;
+          });
+        }
+      }
+
+      function syncOptions(lang) {
+        const label = TRIGGER_LABELS[lang] || TRIGGER_LABELS.en;
+        trigger.setAttribute('aria-label', label);
+        menu.setAttribute('aria-label', label);
+
+        options.forEach((opt) => {
+          const active = opt.getAttribute('data-set-lang') === lang;
+          opt.setAttribute('aria-checked', String(active));
+          if (active) {
+            opt.setAttribute('aria-current', 'true');
+          } else {
+            opt.removeAttribute('aria-current');
+          }
+        });
+      }
+
+      function applyLang(next, updateUrl) {
+        const lang = normalize(next);
+        document.documentElement.dataset.aboutLang = lang;
+        document.documentElement.lang = lang;
+        if (titles[lang]) document.title = titles[lang];
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc && descriptions[lang]) {
+          metaDesc.setAttribute('content', descriptions[lang]);
+        }
+        syncOptions(lang);
+
+        try {
+          localStorage.setItem('nipao-about-lang', lang);
+        } catch {}
+
+        if (updateUrl && typeof window.history?.replaceState === 'function') {
+          const url = new URL(window.location.href);
+          if (lang === 'en') {
+            url.searchParams.delete('lang');
+          } else {
+            url.searchParams.set('lang', lang);
+          }
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+      }
+
+      const initialLang = normalize(document.documentElement.dataset.aboutLang);
+      syncOptions(initialLang);
+
+      function focusTriggerSilently() {
+        trigger.dataset.suppressTip = 'true';
+        trigger.focus();
+      }
+
+      trigger.addEventListener('blur', () => {
+        delete trigger.dataset.suppressTip;
+      });
+
+      trigger.addEventListener('pointerenter', () => {
+        delete trigger.dataset.suppressTip;
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (isOpen && e.target instanceof Node && !picker.contains(e.target)) {
+          setOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (isOpen && e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+          focusTriggerSilently();
+        }
+      });
+
+      trigger.addEventListener('click', () => {
+        const nextOpen = !isOpen;
+        setOpen(nextOpen);
+        if (nextOpen) {
+          const checkedIdx = options.findIndex((opt) => opt.getAttribute('aria-checked') === 'true');
+          focusOption(Math.max(0, checkedIdx));
+        }
+      });
+
+      trigger.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          setOpen(true);
+          focusOption(e.key === 'ArrowUp' ? options.length - 1 : 0);
+        }
+      });
+
+      menu.addEventListener('keydown', (e) => {
+        const activeIdx = options.findIndex((opt) => opt === document.activeElement);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          const nextIdx =
+            e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? options.length - 1
+                : activeIdx + (e.key === 'ArrowDown' ? 1 : -1);
+          focusOption(nextIdx);
+        } else if (e.key === ' ') {
+          if (activeIdx !== -1) {
+            e.preventDefault();
+            options[activeIdx]?.click();
+          }
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+          focusTriggerSilently();
+        } else if (e.key === 'Tab') {
+          setOpen(false);
+        }
+      });
+
+      options.forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          const next = opt.getAttribute('data-set-lang');
+          if (next) applyLang(next, true);
+          setOpen(false);
+          if (e.detail === 0) {
+            focusTriggerSilently();
+          }
+        });
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'nipao-about-lang' && e.newValue) {
+          applyLang(e.newValue, false);
+        }
+      });
+    })();
+  </script>
 </HomeLayout>

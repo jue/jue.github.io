@@ -1,11 +1,11 @@
 export const SITE = {
   title: 'NIPAO',
   fullTitle: 'NIPAO 博客',
-  seoTitle: 'NIPAO 博客 · Jue 的全栈开发、自托管与 AI 工具笔记',
+  seoTitle: 'NIPAO 博客 · 项剑锋（项码士）的全栈开发、自托管与 AI 工程笔记',
   description:
-    'Jue 的技术笔记、工具分享与折腾记录，涵盖全栈开发、Vue/React、自托管运维、Linux/PVE 与 AI 编程工作流。',
+    '项剑锋（项码士）的技术笔记、工具分享与折腾记录，涵盖全栈开发、Vue/React、云原生自托管与 AI 编程工作流。',
   url: 'https://blog.nipao.com',
-  author: 'Jue',
+  author: '项剑锋（项码士）',
   twitterHandle: '@nipao',
   defaultOgImage: '/og-default.png',
   githubUser: 'jue',
@@ -14,9 +14,11 @@ export const SITE = {
   locale: 'zh_CN',
   postsPerPage: 10,
   sameAs: [
+    'https://www.xiangjianfeng.com',
     'https://www.nipao.com/zh/',
     'https://github.com/jue',
     'https://x.com/nipao',
+    'https://t.me/xiangjianfeng',
   ],
   verification: {
     bing: '9B58387904FD6F8AF0E775C590906D37',
