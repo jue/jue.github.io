@@ -135,9 +135,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       <meta name="google-site-verification" content={SITE.verification.google} />
     )}
     <meta name="msvalidate.01" content={SITE.verification.bing} />
-    {SITE.verification.baidu.map((code) => (
-      <meta name="baidu-site-verification" content={code} />
-    ))}
+    <meta name="baidu-site-verification" content={SITE.verification.baidu} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical.href} />
     {!noindex && <>

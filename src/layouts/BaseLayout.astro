@@ -45,9 +45,7 @@ const isArchive = pathname.startsWith('/archive');
     <meta name="description" content={description} />
     <meta name="author" content={SITE.author} />
     <meta name="msvalidate.01" content={SITE.verification.bing} />
-    {SITE.verification.baidu.map((code) => (
-      <meta name="baidu-site-verification" content={code} />
-    ))}
+    <meta name="baidu-site-verification" content={SITE.verification.baidu} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
