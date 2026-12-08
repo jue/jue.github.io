@@ -79,7 +79,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
         if (
           document.documentElement.dataset.autoLocale === 'true' &&
           (window.location.pathname === '/' || window.location.pathname === '/index.html') &&
-          !/bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headless|inspect/i.test(navigator.userAgent || '')
+          !/bot|crawl|spider|slurp|bingpreview|mediapartners|lighthouse|headless|inspect|facebookexternalhit/i.test(navigator.userAgent || '')
         ) {
           let fromSameOrigin = false;
           if (document.referrer) {
@@ -92,8 +92,8 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
               if (!value) return null;
               const v = String(value).trim().toLowerCase();
               if (v === 'en') return 'en';
-              if (v === 'zh-hk' || v === 'zh-hant' || v === 'zh-tw') return 'zh-hk';
-              if (v === 'zh' || v === 'zh-cn' || v === 'zh-hans') return 'zh';
+              if (v === 'zh-hk' || v === 'zh-hant' || v === 'zh-tw' || v === 'zh-mo') return 'zh-hk';
+              if (v === 'zh' || v === 'zh-cn' || v === 'zh-hans' || v === 'zh-sg') return 'zh';
               return null;
             };
             let explicitLocale = null;
@@ -103,9 +103,25 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                   normalizeLocale(localStorage.getItem('nipao-locale')) ??
                   normalizeLocale(localStorage.getItem('nipao-lang'));
               }
-            } catch { /* Keep default root page when storage is unavailable. */ }
-            if (explicitLocale === 'zh' || explicitLocale === 'zh-hk') {
-              const target = explicitLocale === 'zh-hk' ? '/zh-hk/' : '/zh/';
+            } catch { /* Fall back to browser language if storage is unavailable. */ }
+
+            let targetLocale = explicitLocale;
+            if (!targetLocale) {
+              const primaryLang =
+                (Array.isArray(navigator.languages) && navigator.languages[0]) ||
+                navigator.language ||
+                '';
+              if (/^zh-(?:hant|hk|mo|tw)(?:-|$)/i.test(primaryLang)) {
+                targetLocale = 'zh-hk';
+              } else if (/^zh(?:-|$)/i.test(primaryLang)) {
+                targetLocale = 'zh';
+              } else {
+                targetLocale = 'en';
+              }
+            }
+
+            if (targetLocale === 'zh' || targetLocale === 'zh-hk') {
+              const target = targetLocale === 'zh-hk' ? '/zh-hk/' : '/zh/';
               window.location.replace(`${target}${window.location.search}${window.location.hash}`);
             }
           }
