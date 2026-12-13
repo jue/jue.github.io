@@ -414,7 +414,7 @@ export const HOME_CONNECT = {
         'zh-CN': 'GitHub Issues',
         'zh-HK': 'GitHub Issues',
       },
-      href: 'https://github.com/jue/jue.github.io/issues',
+      href: 'https://github.com/jue/www.nipao.com/issues',
       external: true,
     },
     {

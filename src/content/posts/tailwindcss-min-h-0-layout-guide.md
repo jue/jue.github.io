@@ -11,7 +11,7 @@ excerpt: "在用 TailwindCSS 搭建响应式布局，尤其是基于 Flexbox 的
 cover: ""
 readingMinutes: 3
 commentsCount: 0
-issueUrl: "https://github.com/jue/jue.github.io/issues/10"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/10"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

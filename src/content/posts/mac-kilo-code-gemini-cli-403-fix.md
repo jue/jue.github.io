@@ -11,7 +11,7 @@ excerpt: "操作系统：macOS 平台：VS Code + Kilo Code 扩展 功能：集�
 cover: ""
 readingMinutes: 3
 commentsCount: 1
-issueUrl: "https://github.com/jue/jue.github.io/issues/11"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/11"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

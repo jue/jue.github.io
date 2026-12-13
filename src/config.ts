@@ -28,7 +28,7 @@ export const SITE = {
   twitterHandle: '@nipao',
   defaultOgImage: '/og-default.png',
   githubUser: 'jue',
-  githubRepo: 'jue/jue.github.io',
+  githubRepo: 'jue/www.nipao.com',
   lang: 'en',
   locale: 'en_US',
   postsPerPage: 10,

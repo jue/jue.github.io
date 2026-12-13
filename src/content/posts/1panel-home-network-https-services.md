@@ -11,7 +11,7 @@ excerpt: "你是否也想在家里搭建自己的服务？无论是 NAS、个人
 cover: ""
 readingMinutes: 5
 commentsCount: 0
-issueUrl: "https://github.com/jue/jue.github.io/issues/4"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/4"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

@@ -11,7 +11,7 @@ excerpt: "最近在开发过程中，经常会遇到需要重置Supabase数据�
 cover: ""
 readingMinutes: 3
 commentsCount: 0
-issueUrl: "https://github.com/jue/jue.github.io/issues/1"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/1"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

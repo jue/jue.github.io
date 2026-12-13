@@ -11,7 +11,7 @@ excerpt: "前几天，苹果刚上线了全新的 App Store 网页版，界面�
 cover: "https://i.nipao.com/Pu1Yb6.png"
 readingMinutes: 3
 commentsCount: 0
-issueUrl: "https://github.com/jue/jue.github.io/issues/12"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/12"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

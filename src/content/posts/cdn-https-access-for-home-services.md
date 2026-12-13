@@ -11,7 +11,7 @@ excerpt: "在上一篇教程中，我们成功地在端口封锁的环境下，�
 cover: ""
 readingMinutes: 6
 commentsCount: 0
-issueUrl: "https://github.com/jue/jue.github.io/issues/5"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/5"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

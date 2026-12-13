@@ -11,7 +11,7 @@ excerpt: "详细解析 Autodesk Viewer3D API 的核心初始化流程、参数�
 cover: ""
 readingMinutes: 2
 commentsCount: 0
-issueUrl: "https://github.com/jue/jue.github.io/issues/2"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/2"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

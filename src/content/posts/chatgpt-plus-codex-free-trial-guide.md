@@ -11,7 +11,7 @@ excerpt: "导语： 要说最近开发者社区里最火的“神器”是啥？
 cover: "/images/synced/3004c83976107507.webp"
 readingMinutes: 4
 commentsCount: 2
-issueUrl: "https://github.com/jue/jue.github.io/issues/8"
+issueUrl: "https://github.com/jue/www.nipao.com/issues/8"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
