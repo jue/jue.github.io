@@ -95,16 +95,13 @@ function wrapTextLines(text, maxUnitsPerLine, maxLines) {
 
 function buildWordmarkGroup(x, y, scale = 1.85) {
   return `
-    <g transform="translate(${x}, ${y}) scale(${scale})" fill="none">
-      <path d="M3.75 9.3V24.7" stroke="#171717" stroke-width="3.4" stroke-linecap="butt"/>
-      <path d="M3.75 17A6.25 6.25 0 0 1 16.25 17V24.7" stroke="#171717" stroke-width="3.4" stroke-linecap="butt"/>
-      <path d="M22.35 9.3V24.7" stroke="#171717" stroke-width="3.4" stroke-linecap="butt"/>
+    <g transform="translate(${x}, ${y}) scale(${scale})" fill="none" shape-rendering="geometricPrecision">
+      <path fill="#171717" d="M2.05 9.3H5.45V10.481A7.95 7.95 0 0 1 17.95 17V24.7H14.55V17A4.55 4.55 0 0 0 5.45 17V24.7H2.05Z"/>
+      <rect x="20.65" y="9.3" width="3.4" height="15.4" fill="#171717"/>
       <circle cx="22.35" cy="4.1" r="2.15" fill="#D91636"/>
-      <path d="M28.45 9.3V30.6" stroke="#171717" stroke-width="3.4" stroke-linecap="butt"/>
-      <circle cx="34.7" cy="17" r="6.25" stroke="#171717" stroke-width="3.4"/>
-      <circle cx="52.85" cy="17" r="6.25" stroke="#171717" stroke-width="3.4"/>
-      <path d="M59.1 9.3V24.7" stroke="#171717" stroke-width="3.4" stroke-linecap="butt"/>
-      <circle cx="71.25" cy="17" r="6.25" stroke="#171717" stroke-width="3.4"/>
+      <path fill="#171717" fill-rule="evenodd" d="M26.75 9.3H30.15V10.481A7.95 7.95 0 1 1 30.15 23.519V30.6H26.75ZM39.25 17A4.55 4.55 0 1 0 30.15 17A4.55 4.55 0 1 0 39.25 17Z"/>
+      <path fill="#171717" fill-rule="evenodd" d="M57.4 9.3H60.8V24.7H57.4V23.519A7.95 7.95 0 1 1 57.4 10.481ZM57.4 17A4.55 4.55 0 1 0 48.3 17A4.55 4.55 0 1 0 57.4 17Z"/>
+      <path fill="#171717" fill-rule="evenodd" d="M79.2 17A7.95 7.95 0 1 1 63.3 17A7.95 7.95 0 1 1 79.2 17ZM75.8 17A4.55 4.55 0 1 0 66.7 17A4.55 4.55 0 1 0 75.8 17Z"/>
     </g>
   `;
 }
