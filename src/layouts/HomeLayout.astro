@@ -581,6 +581,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
                   title={label}
                   data-social-id={!isLocalizedRoute ? item.id : undefined}
                   data-localize-path={!isLocalizedRoute && item.id === 'lab' ? '/' : undefined}
+                  data-lab-home={item.id === 'lab' ? '' : undefined}
                   target={item.external ? '_blank' : undefined}
                   rel={item.external ? 'noopener noreferrer' : undefined}
                 >
@@ -632,7 +633,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
             © {currentYear} {SITE.title} · {HOME_IDENTITY.name[uiLang]} · {HOME_CONNECT.colophon[uiLang]}
           </span>
           <div class="footer-colophon-links">
-            <a href={homeHref} data-localize-path={isLocalizedRoute ? undefined : '/'} data-i18n={isLocalizedRoute ? undefined : 'home'}>{copy.home}</a>
+            <a href={homeHref} data-lab-home data-localize-path={isLocalizedRoute ? undefined : '/'} data-i18n={isLocalizedRoute ? undefined : 'home'}>{copy.home}</a>
             <a href={blogHref} data-localize-path={isLocalizedRoute ? undefined : '/blog/'} data-i18n={isLocalizedRoute ? undefined : 'posts'}>{copy.posts}</a>
             <a href={archiveHref} data-localize-path={isLocalizedRoute ? undefined : '/archive/'} data-i18n={isLocalizedRoute ? undefined : 'archive'}>{copy.archive}</a>
             <a href={aboutHref} data-localize-path={isLocalizedRoute ? undefined : '/about/'} data-i18n={isLocalizedRoute ? undefined : 'about'}>{copy.about}</a>
@@ -663,7 +664,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       <ul class="home-search-results" id="search-results" role="listbox"></ul>
     </dialog>
 
-    <script is:inline define:vars={{ isLocalizedRoute, routeLang: lang, currentYear }}>
+    <script is:inline define:vars={{ isLocalizedRoute, routeLang: lang, currentYear, siteUrl: SITE.url }}>
       (() => {
         const UI_COPY = {
           en: {
@@ -942,12 +943,26 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
           true
         );
 
-        function syncLocalizedLinks(lang) {
-          if (isLocalizedRoute) return;
-          document.querySelectorAll('a[data-localize-path]').forEach((a) => {
-            const base = a.getAttribute('data-localize-path');
-            if (base) a.setAttribute('href', localizePathClient(base, lang));
+        const isBlogSubdomain = window.location.hostname.toLowerCase() === 'blog.nipao.com';
+
+        function syncLabHomeLinks() {
+          if (!isBlogSubdomain) return;
+          document.querySelectorAll('a[data-lab-home]').forEach((a) => {
+            const href = a.getAttribute('href');
+            if (href && href.startsWith('/')) {
+              a.setAttribute('href', new URL(href, siteUrl).href);
+            }
           });
+        }
+
+        function syncLocalizedLinks(lang) {
+          if (!isLocalizedRoute) {
+            document.querySelectorAll('a[data-localize-path]').forEach((a) => {
+              const base = a.getAttribute('data-localize-path');
+              if (base) a.setAttribute('href', localizePathClient(base, lang));
+            });
+          }
+          syncLabHomeLinks();
         }
 
         function syncChromeLabels(lang) {
