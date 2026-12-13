@@ -11,7 +11,7 @@ excerpt: "作为 Proxmox VE (PVE) 用户，我们都享受着它带来的强大�
 cover: "/images/synced/c633a0f30c4b6027.webp"
 readingMinutes: 5
 commentsCount: 0
-issueUrl: "https://github.com/jue/www.nipao.com/issues/3"
+issueUrl: "https://github.com/jue/jue.github.io/issues/3"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

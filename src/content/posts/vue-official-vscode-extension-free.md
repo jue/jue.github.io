@@ -11,7 +11,7 @@ excerpt: "如果你是和我一样的 Vue 开发者，那 VS Code 里的 Vue(Off
 cover: "/images/synced/5e96f4fff5d776a5.webp"
 readingMinutes: 3
 commentsCount: 0
-issueUrl: "https://github.com/jue/www.nipao.com/issues/7"
+issueUrl: "https://github.com/jue/jue.github.io/issues/7"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

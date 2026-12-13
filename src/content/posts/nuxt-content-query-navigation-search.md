@@ -11,7 +11,7 @@ excerpt: "@nuxt/content 是 Nuxt 生态中最受欢迎的模块之一。它能�
 cover: ""
 readingMinutes: 4
 commentsCount: 0
-issueUrl: "https://github.com/jue/www.nipao.com/issues/6"
+issueUrl: "https://github.com/jue/jue.github.io/issues/6"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---

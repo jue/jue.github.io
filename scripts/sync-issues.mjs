@@ -4,7 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { generateAllOgImages } from './generate-og.mjs';
 
-const REPO = process.env.GITHUB_REPOSITORY || 'jue/www.nipao.com';
+const REPO = process.env.GITHUB_REPOSITORY || 'jue/jue.github.io';
 const [OWNER, REPO_NAME] = REPO.split('/');
 const AUTHOR = process.env.BLOG_AUTHOR || OWNER;
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
