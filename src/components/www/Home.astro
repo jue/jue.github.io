@@ -41,11 +41,17 @@ const homeJsonLd = buildLabHomeJsonLd({
 });
 ---
 <WwwLayout locale={locale} jsonLd={homeJsonLd}>
-  <div class="mx-auto flex min-h-dvh max-w-[960px] flex-col">
-    <header class="site-rail site-rail-top relative flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-5 py-5 sm:px-8">
+  <div id="top" class="mx-auto flex min-h-dvh max-w-[960px] flex-col">
+    <header
+      id="site-header"
+      data-scrolled="false"
+      data-hidden="false"
+      class="site-header site-rail site-rail-top flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5 px-5 py-3.5 sm:gap-x-3 sm:py-4 sm:px-8"
+    >
+      <span aria-hidden="true" class="site-header-backdrop"></span>
       <a href={home} aria-label={t.home} class="group inline-flex items-center rounded-sm text-ink outline-offset-8 focus-visible:outline-2 focus-visible:outline-orange"><Brand locale={locale} /></a>
-      <div class="flex items-center gap-3 sm:gap-4">
-        <nav aria-label={t.navigation} class="flex items-center gap-3 text-xs sm:gap-4">
+      <div class="flex items-center gap-2.5 sm:gap-4">
+        <nav aria-label={t.navigation} class="flex items-center gap-2.5 text-xs sm:gap-4">
           <a href="#projects" class="transition-colors hover:text-orange">{t.discover}</a>
           <a href={blogHref} class="text-muted transition-colors hover:text-orange">{t.blog}</a>
           <a href={aboutHref} class="text-muted transition-colors hover:text-orange">{t.about}</a>
@@ -82,12 +88,12 @@ const homeJsonLd = buildLabHomeJsonLd({
         <SectionRule position="bottom" />
       </section>
 
-      <section id="projects" aria-labelledby="projects-title" class="site-rail relative flex-1 scroll-mt-5 px-5 py-9 sm:px-8 sm:py-10">
+      <section id="projects" aria-labelledby="projects-title" class="site-rail relative flex-1 scroll-mt-20 px-5 py-9 sm:px-8 sm:py-10">
         <div class="flex flex-wrap items-end justify-between gap-5">
           <div><p class="mb-2 font-mono text-[9px] tracking-[2px] text-muted">THE PROJECT COLLECTION</p><h2 id="projects-title" class="flex items-center gap-3 text-[23px] font-semibold tracking-tight">{t.collection}<span class="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-normal text-muted">0{projects.length}</span></h2></div>
           <div class="relative w-full sm:w-[236px]">
             <span class="pointer-events-none absolute top-3 left-3 text-muted"><Icon name="search" class="size-3.5" /></span>
-            <input id="project-search" type="search" aria-label={t.searchLabel} placeholder={t.searchPlaceholder} autocomplete="off" class="h-10 w-full rounded-md border border-line bg-surface/60 pr-10 pl-9 text-xs outline-none transition focus:border-orange/60 focus:ring-2 focus:ring-orange/10" />
+            <input id="project-search" type="search" aria-label={t.searchLabel} placeholder={t.searchPlaceholder} autocomplete="off" class="h-10 w-full scroll-mt-24 rounded-md border border-line bg-surface/60 pr-10 pl-9 text-xs outline-none transition focus:border-orange/60 focus:ring-2 focus:ring-orange/10" />
             <kbd class="pointer-events-none absolute top-3 right-3 hidden font-mono text-[10px] text-faint sm:block">/</kbd>
           </div>
         </div>
@@ -116,7 +122,7 @@ const homeJsonLd = buildLabHomeJsonLd({
       </section>
 
       {recentPosts.length > 0 && (
-        <section id="notes" aria-labelledby="notes-title" class="site-rail relative scroll-mt-5 px-5 py-9 sm:px-8">
+        <section id="notes" aria-labelledby="notes-title" class="site-rail relative scroll-mt-20 px-5 py-9 sm:px-8">
           <SectionRule position="top" />
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -173,7 +179,7 @@ const homeJsonLd = buildLabHomeJsonLd({
         </section>
       )}
 
-      <section id="about" aria-labelledby="about-title" class="site-rail relative scroll-mt-5 bg-panel/50 px-5 py-9 sm:px-8">
+      <section id="about" aria-labelledby="about-title" class="site-rail relative scroll-mt-20 bg-panel/50 px-5 py-9 sm:px-8">
         <SectionRule position="top" />
         <div class="flex flex-col justify-between gap-5">
           <div class="flex items-start gap-4"><span class="mt-1 flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#e7daca] bg-[#faf3e8] text-[#b79b73] dark:border-line dark:bg-soft"><Icon name="spark" class="size-5" /></span><div><h2 id="about-title" class="text-[16px] font-semibold">{t.aboutTitle}</h2><p class="mt-2 max-w-xl text-[12px] leading-6 text-muted">{t.aboutDescription}</p></div></div>
@@ -195,12 +201,90 @@ const homeJsonLd = buildLabHomeJsonLd({
       </div>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-[10px] text-faint">
         <span class="flex items-center gap-1.5"><Icon name="cloud" class="size-3.5 text-orange" /> © {year} {t.copyright} · Built for the open web</span>
-        <a href="#main" class="hover:text-orange">{t.backToTop} ↑</a>
+        <a href="#top" class="hover:text-orange">{t.backToTop} ↑</a>
       </div>
     </footer>
   </div>
 
   <script>
+    const siteHeader = document.querySelector<HTMLElement>('#site-header');
+    if (siteHeader) {
+      const mobileQuery = window.matchMedia('(max-width: 639.98px)');
+      const langTrigger = siteHeader.querySelector<HTMLButtonElement>('#language-trigger');
+      let lastY = Math.max(0, window.scrollY);
+      let downDelta = 0;
+      let upDelta = 0;
+      let ticking = false;
+
+      const isLockedVisible = () =>
+        langTrigger?.getAttribute('aria-expanded') === 'true' || siteHeader.matches(':focus-within');
+
+      const setHeaderState = (scrolled: boolean, hidden: boolean) => {
+        siteHeader.dataset.scrolled = scrolled ? 'true' : 'false';
+        siteHeader.dataset.hidden = hidden ? 'true' : 'false';
+      };
+
+      const syncHeader = () => {
+        ticking = false;
+        const y = Math.max(0, window.scrollY);
+        const scrolled = y > 8;
+
+        if (!mobileQuery.matches) {
+          downDelta = 0;
+          upDelta = 0;
+          setHeaderState(scrolled, false);
+          lastY = y;
+          return;
+        }
+
+        if (isLockedVisible() || y <= 72) {
+          downDelta = 0;
+          upDelta = 0;
+          setHeaderState(scrolled, false);
+          lastY = y;
+          return;
+        }
+
+        const diff = y - lastY;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const nearBottom = y >= maxScroll - 2;
+        let hidden = siteHeader.dataset.hidden === 'true';
+
+        if (diff > 0) {
+          upDelta = 0;
+          downDelta += diff;
+          if (downDelta >= 12) hidden = true;
+        } else if (diff < 0 && !nearBottom) {
+          downDelta = 0;
+          upDelta += -diff;
+          if (upDelta >= 10) hidden = false;
+        }
+
+        setHeaderState(scrolled, hidden);
+        lastY = y;
+      };
+
+      const onScroll = () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(syncHeader);
+        }
+      };
+
+      syncHeader();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      mobileQuery.addEventListener('change', () => {
+        downDelta = 0;
+        upDelta = 0;
+        syncHeader();
+      });
+      siteHeader.addEventListener('focusin', () => {
+        if (siteHeader.dataset.hidden === 'true') {
+          siteHeader.dataset.hidden = 'false';
+        }
+      });
+    }
+
     const search = document.querySelector<HTMLInputElement>('#project-search');
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-category][aria-pressed]');
     const cards = document.querySelectorAll<HTMLAnchorElement>('[data-project-card]');

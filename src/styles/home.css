@@ -858,88 +858,8 @@ button {
   display: block;
 }
 
-/* Preview 1: 极简图床 */
-.preview-img-canvas {
-  flex: 1;
-  margin-block: 10px;
-  border-radius: 0.65rem;
-  background-color: var(--home-highlight);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  overflow: hidden;
-  position: relative;
-}
-
-.preview-img-canvas svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.preview-url-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px;
-  border-radius: 0.5rem;
-  background-color: var(--home-highlight);
-  font-size: 11px;
-  color: var(--home-highlight-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Preview 2: 墨页 MarkPage */
-.preview-split {
-  flex: 1;
-  margin-top: 10px;
-  display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
-  gap: 8px;
-}
-
-.preview-md-pane {
-  border-radius: 0.6rem;
-  background-color: var(--home-highlight);
-  padding: 10px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.preview-doc-pane {
-  border-radius: 0.6rem;
-  background-color: var(--home-highlight-panel);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.preview-line {
-  height: 5px;
-  border-radius: 9999px;
-  background-color: var(--home-highlight-panel);
-}
-
-.preview-line--ink {
-  height: 7px;
-  width: 62%;
-  background-color: var(--home-highlight-ink);
-}
-
-.preview-line--doc {
-  background-color: var(--home-highlight-strong);
-  opacity: 0.85;
-}
-
-.preview-line--w80 { width: 80%; }
-.preview-line--w90 { width: 90%; }
-.preview-line--w65 { width: 65%; }
-.preview-line--w50 { width: 50%; }
-
-/* Preview 3: 教育邮箱 (Monochrome academic envelope + .edu verification shield) */
-.preview-edumail-badge {
+/* Live screenshot previews inside Highlights frames */
+.preview-badge {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
@@ -952,94 +872,48 @@ button {
   line-height: 1.4;
 }
 
-.preview-edumail-canvas {
-  flex: 1;
-  margin-block: 8px;
+.preview-shot-canvas {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  margin-block: auto;
   border-radius: 0.65rem;
   background-color: var(--home-highlight);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   position: relative;
 }
 
-.preview-edumail-canvas svg {
+.preview-shot-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--home-line);
+  pointer-events: none;
+}
+
+.preview-shot-canvas img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  object-position: top center;
   display: block;
+  transition: transform 300ms var(--home-ease);
 }
 
-.preview-edumail-mask {
-  fill: var(--home-highlight);
+.highlight-card:hover .preview-shot-canvas img {
+  transform: scale(1.03);
 }
 
-.preview-edumail-shield-halo {
-  fill: var(--home-highlight);
-  stroke: var(--home-highlight);
-}
-
-.preview-edumail-check {
-  stroke: var(--home-highlight-strong);
-}
-
-/* Preview 4: RA2 Web (Mara typographic/editorial tile) */
-.preview-ra2-wrap {
-  width: 100%;
-  height: 100%;
-  position: relative;
+.preview-url-bar {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 8px;
-  user-select: none;
-}
-
-.preview-ra2-axis {
-  position: absolute;
-  inset: 8px auto 8px 50%;
-  width: 1px;
-  background-color: var(--home-line);
-}
-
-.preview-ra2-axis-h {
-  position: absolute;
-  inset: 50% 16px auto 16px;
-  height: 1px;
-  background-color: var(--home-line);
-}
-
-.preview-ra2-kicker {
-  position: relative;
-  z-index: 1;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--home-highlight-muted);
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 0.5rem;
   background-color: var(--home-highlight);
-  padding-inline: 6px;
-}
-
-.preview-ra2-title {
-  position: relative;
-  z-index: 1;
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-  color: var(--home-highlight-ink);
-  background-color: var(--home-highlight);
-  padding: 2px 8px;
-}
-
-.preview-ra2-sub {
-  position: relative;
-  z-index: 1;
   font-size: 11px;
   color: var(--home-highlight-muted);
-  background-color: var(--home-highlight);
-  padding-inline: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Section 3: Experience (Mara hairline career rows) */

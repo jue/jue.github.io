@@ -4,8 +4,8 @@ import { copy, type Locale } from '../../data/www/i18n';
 interface Props { compact?: boolean; locale?: Locale; }
 const { compact = false, locale = 'en' } = Astro.props;
 ---
-<span class="inline-flex items-center gap-2.5 text-ink">
-  <span class="inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#111110] shadow-[0_2px_6px_rgb(17_17_16/0.12)] dark:bg-[#f0efeb] dark:shadow-[0_2px_6px_rgb(0_0_0/0.3)]">
+<span class="inline-flex items-center gap-2 text-ink sm:gap-2.5">
+  <span class="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-[#111110] shadow-[0_2px_6px_rgb(17_17_16/0.12)] sm:size-8 sm:rounded-[8px] dark:bg-[#f0efeb] dark:shadow-[0_2px_6px_rgb(0_0_0/0.3)]">
     <svg
       class="size-full"
       viewBox="0 0 64 64"
@@ -26,6 +26,6 @@ const { compact = false, locale = 'en' } = Astro.props;
       />
     </svg>
   </span>
-  <NipaoWordmark class="h-[24px] w-auto text-ink" />
+  <NipaoWordmark class="h-[21px] w-auto text-ink sm:h-[24px]" />
   {!compact && <span class="ml-1 hidden border-l border-line pl-3 text-[10px] tracking-wide text-muted min-[500px]:block">{copy[locale].brand}</span>}
 </span>

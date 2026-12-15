@@ -61,6 +61,84 @@
     height: 1px;
   }
 
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    isolation: isolate;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-header-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: transparent;
+    border-bottom: 1px solid transparent;
+    box-shadow: 0 4px 20px -12px transparent;
+    transition:
+      background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-header[data-scrolled='true'] {
+    --rail-bottom: 0px;
+  }
+
+  .site-header[data-scrolled='true'] .site-header-backdrop {
+    background-color: rgb(250 249 246 / 0.84);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+    backdrop-filter: blur(12px) saturate(1.1);
+    border-bottom-color: rgb(232 230 223 / 0.9);
+    box-shadow: 0 4px 20px -12px rgb(37 37 32 / 0.14);
+  }
+
+  .dark .site-header[data-scrolled='true'] .site-header-backdrop {
+    background-color: rgb(24 25 23 / 0.82);
+    border-bottom-color: rgb(54 56 49 / 0.9);
+    box-shadow: 0 6px 24px -10px rgb(0 0 0 / 0.45);
+  }
+
+  @media (min-width: 976px) {
+    .site-header[data-scrolled='true'] .site-header-backdrop::before,
+    .site-header[data-scrolled='true'] .site-header-backdrop::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: -1px;
+      width: 10px;
+      background-color: var(--color-paper);
+      pointer-events: none;
+    }
+
+    .site-header[data-scrolled='true'] .site-header-backdrop::before {
+      left: -10px;
+    }
+
+    .site-header[data-scrolled='true'] .site-header-backdrop::after {
+      right: -10px;
+    }
+  }
+
+  .site-header [data-section-rule],
+  .site-header [data-section-mark] {
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-header[data-scrolled='true'] [data-section-rule],
+  .site-header[data-scrolled='true'] [data-section-mark] {
+    opacity: 0;
+  }
+
+  @media (max-width: 639.98px) {
+    .site-header[data-hidden='true']:not(:focus-within) {
+      transform: translateY(calc(-100% - 2px));
+      pointer-events: none;
+    }
+  }
+
   .nipao-wordmark {
     display: block;
     width: auto;
@@ -79,6 +157,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .site-header,
+    .site-header-backdrop,
+    .site-header [data-section-rule],
+    .site-header [data-section-mark],
     .nipao-wordmark-dot {
       transition: none;
     }
