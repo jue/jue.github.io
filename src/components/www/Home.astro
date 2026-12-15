@@ -4,7 +4,7 @@ import NipaoWordmark from '../NipaoWordmark.astro';
 import Brand from './Brand.astro';
 import Icon from './Icon.astro';
 import ProjectArt from './ProjectArt.astro';
-import { getProjects, categories, placeholderCount } from '../../data/www/projects';
+import { getProjects, categories } from '../../data/www/projects';
 import { copy } from '../../data/www/i18n';
 import LanguagePicker from './LanguagePicker.astro';
 import ThemePicker from './ThemePicker.astro';
@@ -39,7 +39,6 @@ const homeJsonLd = buildLabHomeJsonLd({
   keywords: t.keywords,
   projects,
 });
-const slotIcons = ['code', 'globe', 'spark', 'cloud', 'image', 'grid'] as const;
 ---
 <WwwLayout locale={locale} jsonLd={homeJsonLd}>
   <div class="mx-auto flex min-h-dvh max-w-[960px] flex-col">
@@ -110,13 +109,6 @@ const slotIcons = ['code', 'globe', 'spark', 'cloud', 'image', 'grid'] as const;
               </div>
               <div class="mt-auto flex items-center justify-between pt-2"><span class="flex gap-1.5">{project.tags.map(tag => <span class="rounded-sm bg-soft px-1.5 py-0.5 text-[9px] text-muted">{tag}</span>)}</span><span class="font-mono text-[9px] text-faint">0{index + 1}</span></div>
             </a>
-          ))}
-          {Array.from({ length: placeholderCount }, (_, index) => (
-            <div data-placeholder class="relative flex min-h-[170px] flex-col justify-between overflow-hidden rounded-xl border border-dashed border-line bg-placeholder/45 p-5 min-[740px]:min-h-[170px]">
-              <div class="flex items-center justify-between"><span class="font-mono text-[9px] tracking-[1px] text-faint">OPEN SLOT / 0{index + projects.length + 1}</span><Icon name="plus" class="size-3.5 text-faint" /></div>
-              <div><span class="mb-3 flex size-8 items-center justify-center rounded-lg border border-line text-faint"><Icon name={slotIcons[index % slotIcons.length]} class="size-4" /></span><h3 class="text-[13px] font-medium text-muted">{t.nextIdea}</h3><p class="mt-1.5 text-[10px] leading-5 text-faint">{t.moreProjects}</p></div>
-              <span class="absolute right-5 bottom-5 rounded border border-line px-1.5 py-0.5 text-[8px] text-faint">{t.placeholder}</span>
-            </div>
           ))}
         </div>
         <div id="empty-state" hidden class="rounded-xl border border-dashed border-line px-5 py-14 text-center"><span class="mx-auto mb-4 flex size-10 items-center justify-center rounded-full bg-surface text-muted"><Icon name="search" /></span><p class="text-sm font-medium">{t.emptyTitle}</p><p class="mt-2 text-xs text-muted">{t.emptyDescription}</p><button id="reset-search" type="button" class="mt-5 cursor-pointer rounded-md bg-ink px-4 py-2 text-xs text-paper hover:bg-orange">{t.reset}</button></div>
@@ -212,7 +204,6 @@ const slotIcons = ['code', 'globe', 'spark', 'cloud', 'image', 'grid'] as const;
     const search = document.querySelector<HTMLInputElement>('#project-search');
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-category][aria-pressed]');
     const cards = document.querySelectorAll<HTMLAnchorElement>('[data-project-card]');
-    const placeholders = document.querySelectorAll<HTMLElement>('[data-placeholder]');
     const emptyState = document.querySelector<HTMLElement>('#empty-state');
     const count = document.querySelector<HTMLElement>('#project-count');
     let activeCategory = '全部';
@@ -227,7 +218,6 @@ const slotIcons = ['code', 'globe', 'spark', 'cloud', 'image', 'grid'] as const;
         card.hidden = !matches;
         if (matches) visibleCount++;
       });
-      placeholders.forEach(slot => { slot.hidden = !!query || activeCategory !== '全部'; });
       if (emptyState) emptyState.hidden = visibleCount > 0;
       if (count) {
         const filtered = !!query || activeCategory !== '全部';

@@ -13,7 +13,7 @@ export type Project = {
 };
 
 // Set href to each service's verified public URL to activate its navigation link.
-// No subdomain is guessed. The empty slots below are layout placeholders.
+// No subdomain is guessed.
 export const projects: Project[] = [
   {
     id: 'image-hosting', name: '图床', english: 'IMAGE HOSTING',
@@ -43,7 +43,6 @@ export const projects: Project[] = [
 ];
 
 export const categories: Category[] = ['全部', '实用工具', '游戏娱乐', '教育资源'];
-export const placeholderCount = Math.max(0, 9 - projects.length);
 
 const translations: Partial<Record<Locale, Record<string, Pick<Project, 'name' | 'description' | 'tags'>>>> = {
   'zh-hk': {
