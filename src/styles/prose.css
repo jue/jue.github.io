@@ -40,11 +40,10 @@ html[data-article-page='true'] {
   transform: scaleX(0);
 }
 
-/* Article Wrapper (52rem Markpage wide editorial column) */
+/* Article Wrapper (52rem Markpage wide column, always centered in viewport) */
 .article-wrap {
-  --article-toc-width: 13rem;
-  --article-toc-right: 1.25rem;
-  --article-toc-gap: 2rem;
+  --article-toc-width: 11rem;
+  --article-toc-right: 1rem;
   padding-top: 28px;
   padding-bottom: 32px;
 }
@@ -53,6 +52,13 @@ html[data-article-page='true'] {
   .article-wrap {
     padding-top: 40px;
     padding-bottom: 44px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .article-wrap {
+    --article-toc-width: 13rem;
+    --article-toc-right: 1.25rem;
   }
 }
 
@@ -217,21 +223,6 @@ html[data-article-page='true'] {
 }
 
 @media (min-width: 1280px) {
-  .article-wrap--with-toc .article-col-shell {
-    padding-left: 2rem;
-    padding-right: max(
-      2rem,
-      calc(
-        2rem + 2 * (var(--article-toc-width) + var(--article-toc-right) + var(--article-toc-gap)) +
-          var(--home-col-max) - 100%
-      )
-    );
-  }
-
-  .article-wrap--with-toc .article-col-shell > .home-col {
-    width: min(100%, var(--home-col-max));
-  }
-
   .article-toc-rail {
     display: block;
     position: fixed;

@@ -172,9 +172,8 @@ const jsonLd = [
     tags: keywords,
   }}
 >
-  <div class:list={['article-wrap', tocHeadings.length > 0 && 'article-wrap--with-toc']}>
-    <div class="article-col-shell">
-      <div class="home-col reveal">
+  <div class="article-wrap">
+    <div class="home-col reveal">
       <div class="article-back-row">
         <a href={blogHref} data-localize-path="/blog/" class="article-back">
           <span class="article-back-mask" aria-hidden="true">
@@ -243,16 +242,13 @@ const jsonLd = [
 
         <h1 class="article-title">{cleanTitle}</h1>
       </header>
-      </div>
     </div>
 
     <div class="article-stage">
-      <div class="article-col-shell">
-        <div class="home-col">
-          <article class="prose" id="article-prose">
-            <Content />
-          </article>
-        </div>
+      <div class="home-col">
+        <article class="prose" id="article-prose">
+          <Content />
+        </article>
       </div>
 
       {tocHeadings.length > 0 && (
@@ -273,9 +269,8 @@ const jsonLd = [
       )}
     </div>
 
-    <div class="article-col-shell">
-      <div class="home-col">
-        {(prevPost || nextPost) && (
+    <div class="home-col">
+      {(prevPost || nextPost) && (
         <nav class="article-post-nav" aria-label="Adjacent posts">
           <div>
             {prevPost && (
@@ -394,7 +389,6 @@ const jsonLd = [
           </p>
         )}
       </section>
-      </div>
     </div>
   </div>
 
