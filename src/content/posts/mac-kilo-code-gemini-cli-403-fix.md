@@ -7,7 +7,7 @@ updated: "2025-11-01T10:06:32Z"
 category: "Tech Talk"
 categorySlug: "tech-talk"
 tags: []
-excerpt: "操作系统：macOS 平台：VS Code + Kilo Code 扩展 功能：集成 Google Gemini CLI 在 macOS 上，Gemini CLI 命令行可正常用，但在 Kilo Code (VSCode 插件) 环境下报 403 权限错误。主要是环境变量和 Go…"
+excerpt: "操作系统：macOS 平台：VS Code + Kilo Code 扩展 功能：集成 Google Gemini CLI 在 macOS 上，Gemini CLI 命令行可正常用，但在 Kilo Code (VSCode 插件) 环境下报 403 权限错误。主要是环境变量和…"
 cover: ""
 readingMinutes: 3
 commentsCount: 1

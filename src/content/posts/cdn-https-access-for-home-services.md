@@ -7,7 +7,7 @@ updated: "2025-09-01T15:42:58Z"
 category: "Tech Talk"
 categorySlug: "tech-talk"
 tags: []
-excerpt: "在上一篇教程中，我们成功地在端口封锁的环境下，通过 https://sh.jue.sh:8008 这样的形式发布了家庭网络中的多个服务。虽然功能实现了，但URL后面拖着一个长长的端口号，总感觉不够优雅和专业。 那么，有没有办法去掉这个端口号，就像访问普通网站一样，直接通过 htt…"
+excerpt: "在上一篇教程中，我们成功地在端口封锁的环境下，通过 https://sh.jue.sh:8008 这样的形式发布了家庭网络中的多个服务。虽然功能实现了，但URL后面拖着一个长长的端口号，总感觉不够优雅和专业。 那么，有没有办法去掉这个端口号，就像访问普通网站一样，直接通过…"
 cover: ""
 readingMinutes: 6
 commentsCount: 0

@@ -7,7 +7,7 @@ updated: "2025-09-02T10:37:12Z"
 category: "Tech Talk"
 categorySlug: "tech-talk"
 tags: []
-excerpt: "详细解析 Autodesk Viewer3D API 的核心初始化流程、参数配置、属性与常用方法的使用方式，帮助开发者快速上手三维模型浏览开发。"
+excerpt: "仔细阅读这个文档，这里的参数，属性 方法具体如何使用。 我来帮您理解Autodesk Viewer3D文档中的参数、属性和方法的使用方法。 我会帮你详细解析Autodesk Viewer3D API的关键参数、属性和方法的使用方法。 根据收集到的信息，我将为您详细解析…"
 cover: ""
 readingMinutes: 2
 commentsCount: 0

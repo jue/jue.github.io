@@ -7,7 +7,7 @@ updated: "2025-11-01T10:09:58Z"
 category: "Tech Talk"
 categorySlug: "tech-talk"
 tags: []
-excerpt: "在用 TailwindCSS 搭建响应式布局，尤其是基于 Flexbox 的结构时，你或许会遇到这样一个不起眼但非常关键的工具类——min-h-0。本文将拆解它的原理、应用场景，以及最佳实践。 在 TailwindCSS 中，min-h-0 代表的是 CSS 属性 min-hei…"
+excerpt: "在用 TailwindCSS 搭建响应式布局，尤其是基于 Flexbox 的结构时，你或许会遇到这样一个不起眼但非常关键的工具类——min-h-0。本文将拆解它的原理、应用场景，以及最佳实践。 在 TailwindCSS 中，min-h-0 代表的是 CSS 属性…"
 cover: ""
 readingMinutes: 3
 commentsCount: 0
