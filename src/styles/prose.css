@@ -9,10 +9,6 @@
     0 8px 24px -14px rgba(23, 23, 23, 0.1);
 }
 
-html[data-article-page='true'] {
-  --home-col-max: 52rem;
-}
-
 [data-theme='dark'] {
   --article-prose-ink: #c4c2bc;
   --article-mark: #6fd99a;
