@@ -4,6 +4,7 @@ import path from 'node:path';
 import { render } from 'astro:content';
 import { marked } from 'marked';
 import sharp from 'sharp';
+import ArticleToc from '../../components/ArticleToc.astro';
 import { SITE } from '../../config';
 import HomeLayout from '../../layouts/HomeLayout.astro';
 import { detectContentLang, localizePath, UI, type SiteLang } from '../../lib/i18n';
@@ -37,7 +38,7 @@ export async function getStaticPaths() {
 
 const { post, prevPost, nextPost, relatedPosts } = Astro.props;
 const { Content, headings } = await render(post);
-const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
 const comments = getCommentsForIssue(post.data.issueNumber);
 
 const cleanTitle = stripMarkdownTitle(post.data.title);
@@ -101,7 +102,7 @@ const ARTICLE_COPY: Record<
   en: {
     backToPosts: 'Back to posts',
     updatedPrefix: 'Updated ',
-    tocTitle: 'Contents',
+    tocTitle: 'On this page',
     prevPost: '← Previous',
     nextPost: 'Next →',
     relatedSub: 'Further Reading',
@@ -252,19 +253,8 @@ const jsonLd = [
       </div>
 
       {tocHeadings.length > 0 && (
-        <aside class="article-toc-rail" aria-label="Table of contents">
-          <nav class="article-toc">
-            <p class="toc-title" data-i18n="tocTitle">{artCopy.tocTitle}</p>
-            <ul class="toc-list" id="toc-list">
-              {tocHeadings.map((h) => (
-                <li class={h.depth === 3 ? 'toc-item-h3' : ''}>
-                  <a href={`#${h.slug}`} class="toc-link" data-toc-slug={h.slug}>
-                    {h.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        <aside class="article-toc-rail">
+          <ArticleToc headings={tocHeadings} title={artCopy.tocTitle} />
         </aside>
       )}
     </div>
@@ -427,40 +417,54 @@ const jsonLd = [
           wrap.appendChild(table);
         });
 
-        // Add copy button to Shiki code blocks
+        // Wrap Shiki code blocks in MarkPage double-framed card with language + copy toolbar
         prose.querySelectorAll('pre.astro-code').forEach((pre) => {
           const wrap = document.createElement('div');
-          wrap.className = 'code-block-wrap';
-          pre.parentNode?.insertBefore(wrap, pre);
-          wrap.appendChild(pre);
+          wrap.className = 'code-block';
+
+          const toolbar = document.createElement('div');
+          toolbar.className = 'code-block-toolbar';
+
+          const rawLang = (pre.getAttribute('data-language') || '').trim().toLowerCase();
+          const langLabel = document.createElement('span');
+          langLabel.className = 'code-block-language';
+          langLabel.textContent = !rawLang || rawLang === 'plaintext' ? 'text' : rawLang;
 
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'copy-code-btn';
-          btn.textContent = getCopyLabels().copy;
-          copyButtons.push(btn);
+          btn.className = 'code-copy-button';
+          const btnLabel = document.createElement('span');
+          btnLabel.className = 'code-copy-label';
+          btnLabel.textContent = getCopyLabels().copy;
+          btn.appendChild(btnLabel);
+          copyButtons.push({ btn, label: btnLabel });
 
           btn.addEventListener('click', async () => {
             const labels = getCopyLabels();
             try {
               await navigator.clipboard.writeText(pre.textContent || '');
-              btn.textContent = labels.copied;
+              btnLabel.textContent = labels.copied;
               btn.dataset.copied = 'true';
               setTimeout(() => {
-                btn.textContent = getCopyLabels().copy;
+                btnLabel.textContent = getCopyLabels().copy;
                 delete btn.dataset.copied;
-              }, 1600);
+              }, 1800);
             } catch {
-              btn.textContent = labels.failed;
+              btnLabel.textContent = labels.failed;
             }
           });
-          wrap.appendChild(btn);
+
+          toolbar.appendChild(langLabel);
+          toolbar.appendChild(btn);
+          pre.parentNode?.insertBefore(wrap, pre);
+          wrap.appendChild(toolbar);
+          wrap.appendChild(pre);
         });
 
         window.addEventListener('nipao:langchange', () => {
           const labels = getCopyLabels();
-          copyButtons.forEach((btn) => {
-            btn.textContent = btn.dataset.copied === 'true' ? labels.copied : labels.copy;
+          copyButtons.forEach(({ btn, label }) => {
+            label.textContent = btn.dataset.copied === 'true' ? labels.copied : labels.copy;
           });
         });
 
@@ -470,40 +474,16 @@ const jsonLd = [
           }
         });
       }
-
-      // TOC Scroll-Spy
-      const tocLinks = Array.from(document.querySelectorAll('.toc-link[data-toc-slug]'));
-      if (tocLinks.length) {
-        const targets = tocLinks
-          .map((link) => ({
-            link,
-            el: document.getElementById(link.getAttribute('data-toc-slug') || ''),
-          }))
-          .filter((item) => item.el);
-
-        const updateToc = () => {
-          const offset = 110;
-          let current = targets[0];
-          for (const item of targets) {
-            if (item.el.getBoundingClientRect().top <= offset) {
-              current = item;
-            }
-          }
-          tocLinks.forEach((l) => l.classList.remove('active'));
-          current?.link.classList.add('active');
-        };
-        updateToc();
-        window.addEventListener('scroll', updateToc, { passive: true });
-      }
     })();
   </script>
 
   <script>
-    import { enhanceProseImages } from '../../lib/prose-images';
+    import { enhanceProseImages, enhanceProseTables } from '../../lib/prose-images';
 
     const prose = document.getElementById('article-prose');
     if (prose) {
       enhanceProseImages(prose);
+      enhanceProseTables(prose);
     }
   </script>
 </HomeLayout>

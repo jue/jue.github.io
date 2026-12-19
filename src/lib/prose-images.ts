@@ -173,6 +173,150 @@ function clearBreakout(el: HTMLElement): void {
   }
 }
 
+interface BreakoutRoom {
+  proseWidth: number;
+  maxSymmetricRoom: number;
+  idealOutset: number;
+}
+
+function measureBreakoutRoom(article: HTMLElement): BreakoutRoom {
+  const proseRect = article.getBoundingClientRect();
+  const proseWidth = proseRect.width;
+  const viewportWidth = document.documentElement.clientWidth;
+
+  let maxSymmetricRoom = 0;
+
+  if (proseWidth > 0 && viewportWidth > 0) {
+    const edgeGutter = viewportWidth >= 1024 ? 32 : 16;
+    const leftRoom = Math.max(0, proseRect.left - edgeGutter);
+
+    const stage = article.closest('.article-stage');
+    const tocEl = stage?.querySelector<HTMLElement>('.article-toc-rail');
+
+    let rightSafeEdge = viewportWidth - edgeGutter;
+    if (tocEl) {
+      const tocStyle = window.getComputedStyle(tocEl);
+      const tocRect = tocEl.getBoundingClientRect();
+      if (tocStyle.display !== 'none' && tocRect.width > 0) {
+        rightSafeEdge = Math.min(rightSafeEdge, tocRect.left - 20);
+      }
+    }
+
+    const rightRoom = Math.max(0, rightSafeEdge - proseRect.right);
+    maxSymmetricRoom = Math.floor(Math.min(leftRoom, rightRoom));
+  }
+
+  // Editorial breakout: ~40% wider total (120px–168px per side) when space permits
+  const idealOutset = Math.min(168, Math.max(120, Math.round(proseWidth * 0.2)));
+
+  return { proseWidth, maxSymmetricRoom, idealOutset };
+}
+
+function clearTableBreakout(el: HTMLElement): void {
+  if (el.hasAttribute('data-breakout')) {
+    el.removeAttribute('data-breakout');
+  }
+  if (el.style.getPropertyValue('--prose-table-outset')) {
+    el.style.removeProperty('--prose-table-outset');
+  }
+}
+
+/**
+ * Enhances standalone wide Markdown tables inside an article `.prose` container
+ * with symmetric editorial breakout matching wide prose images, respecting
+ * viewport margins and desktop TOC clearance while preserving horizontal scroll.
+ */
+export function enhanceProseTables(article: HTMLElement): () => void {
+  let layoutRaf: number | null = null;
+  let disposed = false;
+
+  const updateTables = (): void => {
+    if (disposed) return;
+
+    const { proseWidth, maxSymmetricRoom, idealOutset } = measureBreakoutRoom(article);
+
+    // Ensure every direct table is wrapped in .table-wrap
+    Array.from(article.querySelectorAll<HTMLTableElement>(':scope > table')).forEach((table) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      table.parentNode?.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+
+    const wraps = Array.from(article.querySelectorAll<HTMLElement>(':scope > .table-wrap'));
+    for (const wrap of wraps) {
+      const table = wrap.querySelector<HTMLTableElement>('table');
+      if (!table || proseWidth <= 0 || maxSymmetricRoom < 12) {
+        clearTableBreakout(wrap);
+        continue;
+      }
+
+      // Measure cleanly at base prose width inside the same frame (no flash)
+      clearTableBreakout(wrap);
+
+      const firstRow = table.tHead?.rows[0] ?? table.rows[0];
+      const colCount = firstRow?.cells.length ?? 0;
+      const borderOverhead = 2;
+
+      const baseScrollWidth = table.scrollWidth;
+      const prevWidth = table.style.width;
+      table.style.width = 'max-content';
+      const maxContentWidth = Math.ceil(table.getBoundingClientRect().width);
+      table.style.width = prevWidth;
+
+      let targetWidth = proseWidth;
+      if (baseScrollWidth + borderOverhead > proseWidth + 12) {
+        targetWidth = Math.max(baseScrollWidth, maxContentWidth) + borderOverhead;
+      } else if (
+        (colCount >= 4 && maxContentWidth + borderOverhead > proseWidth + 24) ||
+        (colCount >= 3 && maxContentWidth + borderOverhead > proseWidth + 80)
+      ) {
+        targetWidth = maxContentWidth + borderOverhead;
+      }
+
+      const neededOutset = Math.ceil((targetWidth - proseWidth) / 2);
+      const outset = Math.min(idealOutset, maxSymmetricRoom, neededOutset);
+      if (outset >= 12) {
+        wrap.style.setProperty('--prose-table-outset', `${outset}px`);
+        wrap.dataset.breakout = 'true';
+      }
+    }
+  };
+
+  const scheduleUpdate = (): void => {
+    if (disposed || layoutRaf !== null) return;
+    layoutRaf = window.requestAnimationFrame(() => {
+      layoutRaf = null;
+      updateTables();
+    });
+  };
+
+  window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+  let resizeObserver: ResizeObserver | null = null;
+  if ('ResizeObserver' in window) {
+    resizeObserver = new ResizeObserver(scheduleUpdate);
+    resizeObserver.observe(article);
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleUpdate).catch(() => {});
+  }
+
+  updateTables();
+  scheduleUpdate();
+
+  return () => {
+    disposed = true;
+    if (layoutRaf !== null) {
+      window.cancelAnimationFrame(layoutRaf);
+      layoutRaf = null;
+    }
+    window.removeEventListener('resize', scheduleUpdate);
+    resizeObserver?.disconnect();
+  };
+}
+
 /**
  * Enhances all images inside an article `.prose` container with:
  * - Smart symmetric editorial breakout beyond the prose column
@@ -190,34 +334,7 @@ export function enhanceProseImages(article: HTMLElement): () => void {
     const images = Array.from(article.querySelectorAll<HTMLImageElement>('img'));
     const copy = getLightboxCopy();
 
-    const proseRect = article.getBoundingClientRect();
-    const proseWidth = proseRect.width;
-    const viewportWidth = document.documentElement.clientWidth;
-
-    let maxSymmetricRoom = 0;
-
-    if (proseWidth > 0 && viewportWidth > 0) {
-      const edgeGutter = viewportWidth >= 1024 ? 32 : 16;
-      const leftRoom = Math.max(0, proseRect.left - edgeGutter);
-
-      const stage = article.closest('.article-stage');
-      const tocEl = stage?.querySelector<HTMLElement>('.article-toc-rail');
-
-      let rightSafeEdge = viewportWidth - edgeGutter;
-      if (tocEl) {
-        const tocStyle = window.getComputedStyle(tocEl);
-        const tocRect = tocEl.getBoundingClientRect();
-        if (tocStyle.display !== 'none' && tocRect.width > 0) {
-          rightSafeEdge = Math.min(rightSafeEdge, tocRect.left - 20);
-        }
-      }
-
-      const rightRoom = Math.max(0, rightSafeEdge - proseRect.right);
-      maxSymmetricRoom = Math.floor(Math.min(leftRoom, rightRoom));
-    }
-
-    // Editorial breakout: ~40% wider total (120px–168px per side) when space permits
-    const idealOutset = Math.min(168, Math.max(120, Math.round(proseWidth * 0.2)));
+    const { proseWidth, maxSymmetricRoom, idealOutset } = measureBreakoutRoom(article);
 
     for (const img of images) {
       if (!boundImgs.has(img)) {

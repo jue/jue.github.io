@@ -1,0 +1,807 @@
+---
+export interface ArticleTocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: ArticleTocHeading[];
+  title: string;
+}
+
+const { headings, title } = Astro.props;
+const minDepth = headings.reduce((min, item) => Math.min(min, item.depth), 3);
+---
+
+{
+  headings.length > 0 && (
+    <nav
+      data-page-toc
+      aria-label={title}
+      class="article-toc-nav"
+    >
+      <div class="article-toc-head">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          class="article-toc-head-icon"
+        >
+          <path
+            d="M4 5L16 5"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+          />
+          <path
+            d="M4 12L20 12"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+          />
+          <path
+            d="M4 19L12 19"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+          />
+        </svg>
+        <p class="article-toc-title" data-i18n="tocTitle">{title}</p>
+      </div>
+
+      <div class="article-toc-track" data-toc-track>
+        <div class="article-toc-rail-layer" aria-hidden="true">
+          <svg class="article-toc-rail-svg" data-toc-svg overflow="visible">
+            <defs>
+              <marker
+                id="article-toc-end-circle"
+                markerWidth="6"
+                markerHeight="6"
+                refX="3"
+                refY="3"
+                orient="auto"
+              >
+                <circle cx="3" cy="3" r="2" fill="currentColor" />
+              </marker>
+              <mask
+                id="article-toc-path-mask"
+                data-toc-mask
+                maskUnits="userSpaceOnUse"
+                x="-16"
+                y="-16"
+                width="320"
+                height="400"
+              >
+                <path
+                  data-toc-mask-path
+                  d=""
+                  stroke="white"
+                  stroke-width="1.5"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </mask>
+            </defs>
+            <path
+              data-toc-rail-path
+              d=""
+              stroke="currentColor"
+              stroke-width="1"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              marker-end="url(#article-toc-end-circle)"
+            />
+          </svg>
+
+          <div class="article-toc-tail-mask">
+            <div
+              class="article-toc-tail"
+              data-toc-tail
+              data-direction="down"
+            >
+              <svg
+                width="80"
+                height="80"
+                viewBox="0 0 80 80"
+                class="article-toc-tail-svg"
+              >
+                <defs>
+                  <radialGradient
+                    id="article-toc-glow-radial"
+                    cx="0.5"
+                    cy="0.5"
+                    fx="0.9"
+                    fy="0.5"
+                    gradientUnits="objectBoundingBox"
+                  >
+                    <stop
+                      offset="0%"
+                      stop-color="var(--home-ink)"
+                      stop-opacity="0.92"
+                    />
+                    <stop
+                      offset="55%"
+                      stop-color="var(--home-ink)"
+                      stop-opacity="0.34"
+                    />
+                    <stop
+                      offset="100%"
+                      stop-color="var(--home-ink)"
+                      stop-opacity="0"
+                    />
+                  </radialGradient>
+                </defs>
+                <ellipse
+                  cx="40"
+                  cy="40"
+                  rx="40"
+                  ry="40"
+                  fill="url(#article-toc-glow-radial)"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div class="article-toc-diamond" data-toc-diamond />
+        </div>
+
+        <ul class="article-toc-list">
+          {headings.map((item) => {
+            const depthStep = Math.max(0, Math.min(2, item.depth - minDepth));
+            return (
+              <li>
+                <a
+                  href={`#${item.slug}`}
+                  data-toc-link={item.slug}
+                  data-depth={String(item.depth)}
+                  data-depth-step={String(depthStep)}
+                  data-active="false"
+                  class="article-toc-link"
+                >
+                  {item.text}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </nav>
+  )
+}
+
+<style>
+  .article-toc-nav {
+    max-height: calc(100dvh - var(--home-header-h) - 72px);
+    width: 100%;
+    overflow-y: auto;
+    padding-right: 6px;
+    user-select: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .article-toc-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .article-toc-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    margin-bottom: 4px;
+  }
+
+  .article-toc-head-icon {
+    flex-shrink: 0;
+    color: var(--home-ink-muted);
+  }
+
+  .article-toc-title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--home-ink-muted);
+  }
+
+  .article-toc-track {
+    position: relative;
+  }
+
+  .article-toc-rail-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: var(--home-line-strong);
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      black 15px,
+      black 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      black 15px,
+      black 100%
+    );
+  }
+
+  .article-toc-rail-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .article-toc-tail-mask {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask: url(#article-toc-path-mask);
+    -webkit-mask: url(#article-toc-path-mask);
+  }
+
+  .article-toc-tail {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 80px;
+    height: 80px;
+    offset-rotate: 0deg;
+    opacity: 0;
+    transform: translateY(-36px) scaleY(1) rotate(90deg);
+    transition:
+      transform 220ms var(--home-ease),
+      opacity 180ms ease;
+    will-change: offset-distance, transform;
+  }
+
+  .article-toc-tail[data-direction='up'] {
+    transform: translateY(36px) scaleY(-1) rotate(90deg);
+  }
+
+  .article-toc-tail-svg {
+    overflow: visible;
+  }
+
+  .article-toc-diamond {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background-color: var(--home-ink);
+    box-shadow: 0 0 0 1.5px var(--home-canvas);
+    offset-rotate: 0deg;
+    transform: rotate(45deg);
+    opacity: 0;
+    transition: opacity 180ms ease;
+    will-change: offset-distance;
+  }
+
+  .article-toc-list {
+    margin: 0;
+    padding: 10px 0 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .article-toc-link {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--home-ink-muted);
+    text-decoration: none;
+    overflow-wrap: break-word;
+    transition: color 180ms var(--home-ease);
+  }
+
+  .article-toc-link[data-depth-step='0'] {
+    padding-left: 20px;
+  }
+
+  .article-toc-link[data-depth-step='1'] {
+    padding-left: 30px;
+  }
+
+  .article-toc-link[data-depth-step='2'] {
+    padding-left: 40px;
+  }
+
+  .article-toc-link:hover {
+    color: var(--home-ink);
+  }
+
+  .article-toc-link[data-active='true'] {
+    color: var(--home-ink);
+    font-weight: 500;
+  }
+
+  .article-toc-link:focus-visible {
+    border-radius: 4px;
+    outline: 1.5px solid var(--home-ink);
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  const BASE_X = 8;
+  const DEPTH_STEP_X = 10;
+  const ACTIVATION_OFFSET = 104;
+  const SPRING_STIFFNESS = 300;
+  const SPRING_DAMPING = 32;
+
+  const initialized = new WeakSet<HTMLElement>();
+
+  function roundCoord(value: number): number {
+    return Math.round(value * 100) / 100;
+  }
+
+  function initPageToc(nav: HTMLElement): void {
+    if (initialized.has(nav)) return;
+    initialized.add(nav);
+
+    const trackEl = nav.querySelector<HTMLElement>('[data-toc-track]');
+    const svgEl = nav.querySelector<SVGSVGElement>('[data-toc-svg]');
+    const maskEl = nav.querySelector<SVGMaskElement>('[data-toc-mask]');
+    const railPathEl = nav.querySelector<SVGPathElement>('[data-toc-rail-path]');
+    const maskPathEl = nav.querySelector<SVGPathElement>('[data-toc-mask-path]');
+    const tailEl = nav.querySelector<HTMLElement>('[data-toc-tail]');
+    const diamondEl = nav.querySelector<HTMLElement>('[data-toc-diamond]');
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+
+    if (
+      !trackEl ||
+      !svgEl ||
+      !maskEl ||
+      !railPathEl ||
+      !maskPathEl ||
+      !tailEl ||
+      !diamondEl ||
+      links.length === 0
+    ) {
+      return;
+    }
+
+    const supportsMotionPath =
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('offset-path', 'path("M 0 0 L 10 10")');
+
+    if (!supportsMotionPath) {
+      diamondEl.style.display = 'none';
+      tailEl.style.display = 'none';
+    }
+
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let prefersReducedMotion = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener('change', (event) => {
+      prefersReducedMotion = event.matches;
+    });
+
+    interface HeadingEntry {
+      id: string;
+      index: number;
+      link: HTMLAnchorElement;
+      heading: HTMLElement;
+    }
+
+    const entries: HeadingEntry[] = [];
+    const indexById = new Map<string, number>();
+
+    links.forEach((link, index) => {
+      const id = link.getAttribute('data-toc-link');
+      if (!id) return;
+      indexById.set(id, index);
+      const heading = document.getElementById(id);
+      if (heading) {
+        entries.push({ id, index, link, heading });
+      }
+    });
+
+    let totalLength = 0;
+    let itemLengths: number[] = [];
+    let currentPx = 0;
+    let targetPx = 0;
+    let velocityPx = 0;
+    let hasPositioned = false;
+    let activeId: string | null = null;
+    let activeIndex = -1;
+    let direction: 'down' | 'up' = 'down';
+    let springRafId: number | null = null;
+    let lastFrameTime = 0;
+
+    let scrollLockTimer: number | null = null;
+    let isScrollLocked = false;
+
+    const applyIndicatorPosition = (px: number): void => {
+      if (!supportsMotionPath || totalLength <= 0) return;
+      const clamped = Math.max(0, Math.min(totalLength, px));
+      const pct = `${((clamped / totalLength) * 100).toFixed(4)}%`;
+      diamondEl.style.offsetDistance = pct;
+      tailEl.style.offsetDistance = pct;
+    };
+
+    const stopSpring = (): void => {
+      if (springRafId !== null) {
+        cancelAnimationFrame(springRafId);
+        springRafId = null;
+      }
+    };
+
+    const stepSpring = (now: number): void => {
+      if (!lastFrameTime) lastFrameTime = now;
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = now;
+
+      const displacement = currentPx - targetPx;
+      const springForce = -SPRING_STIFFNESS * displacement;
+      const dampingForce = -SPRING_DAMPING * velocityPx;
+      const acceleration = springForce + dampingForce;
+
+      velocityPx += acceleration * dt;
+      currentPx += velocityPx * dt;
+
+      if (Math.abs(targetPx - currentPx) < 0.08 && Math.abs(velocityPx) < 0.5) {
+        currentPx = targetPx;
+        velocityPx = 0;
+        applyIndicatorPosition(currentPx);
+        springRafId = null;
+        lastFrameTime = 0;
+        return;
+      }
+
+      applyIndicatorPosition(currentPx);
+      springRafId = requestAnimationFrame(stepSpring);
+    };
+
+    const animateIndicatorTo = (nextPx: number, immediate: boolean): void => {
+      targetPx = nextPx;
+      if (!supportsMotionPath || totalLength <= 0) return;
+
+      if (immediate || prefersReducedMotion || !hasPositioned) {
+        stopSpring();
+        currentPx = targetPx;
+        velocityPx = 0;
+        hasPositioned = true;
+        applyIndicatorPosition(currentPx);
+        diamondEl.style.opacity = '1';
+        tailEl.style.opacity = '1';
+        return;
+      }
+
+      if (springRafId === null) {
+        lastFrameTime = 0;
+        springRafId = requestAnimationFrame(stepSpring);
+      }
+    };
+
+    const keepActiveLinkInView = (link: HTMLAnchorElement): void => {
+      if (nav.scrollHeight <= nav.clientHeight + 4) return;
+      const navRect = nav.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      const margin = 36;
+
+      if (linkRect.top < navRect.top + margin) {
+        const delta = linkRect.top - (navRect.top + margin);
+        nav.scrollTo({
+          top: Math.max(0, nav.scrollTop + delta),
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+      } else if (linkRect.bottom > navRect.bottom - margin) {
+        const delta = linkRect.bottom - (navRect.bottom - margin);
+        nav.scrollTo({
+          top: nav.scrollTop + delta,
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+      }
+    };
+
+    const setActive = (id: string, immediate = false): void => {
+      const nextIndex = indexById.get(id);
+      if (nextIndex === undefined) return;
+      if (id === activeId && hasPositioned) return;
+
+      if (activeIndex !== -1 && nextIndex !== activeIndex) {
+        direction = nextIndex > activeIndex ? 'down' : 'up';
+        tailEl.dataset.direction = direction;
+      }
+
+      activeId = id;
+      activeIndex = nextIndex;
+
+      links.forEach((link, idx) => {
+        const isCurrent = idx === nextIndex;
+        link.dataset.active = isCurrent ? 'true' : 'false';
+        if (isCurrent) {
+          link.setAttribute('aria-current', 'location');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+
+      if (nextIndex < itemLengths.length) {
+        animateIndicatorTo(itemLengths[nextIndex], immediate);
+      }
+
+      keepActiveLinkInView(links[nextIndex]);
+    };
+
+    const measureAndBuildPath = (): void => {
+      const trackRect = trackEl.getBoundingClientRect();
+      if (trackRect.height === 0 || trackRect.width === 0) return;
+
+      const measured = links.map((link) => {
+        const rect = link.getBoundingClientRect();
+        const step = Number(link.dataset.depthStep ?? '0') || 0;
+        return {
+          top: rect.top - trackRect.top,
+          height: rect.height,
+          x: BASE_X + step * DEPTH_STEP_X,
+        };
+      });
+
+      if (measured.length === 0 || measured.every((m) => m.height === 0)) {
+        return;
+      }
+
+      let prevX = roundCoord(measured[0].x);
+      let prevY = 0;
+      let lengthAcc = 0;
+      const dParts: string[] = [`M ${prevX} 0`];
+      const nextItemLengths: number[] = [];
+
+      const pushSegment = (rawX: number, rawY: number): void => {
+        const nx = roundCoord(rawX);
+        const ny = roundCoord(rawY);
+        const seg = Math.hypot(nx - prevX, ny - prevY);
+        if (seg > 0.0001) {
+          dParts.push(`L ${nx} ${ny}`);
+          lengthAcc += seg;
+          prevX = nx;
+          prevY = ny;
+        }
+      };
+
+      for (let i = 0; i < measured.length; i++) {
+        const item = measured[i];
+        const rx = roundCoord(item.x);
+        const topY = roundCoord(Math.max(prevY, item.top));
+        const midY = roundCoord(Math.max(topY, item.top + item.height / 2));
+        const bottomY = roundCoord(Math.max(midY, item.top + item.height));
+        const isLast = i === measured.length - 1;
+
+        if (i > 0 && rx !== prevX) {
+          // Crisp diagonal jog across the gap between consecutive heading depths
+          pushSegment(rx, topY);
+        }
+
+        const distToMid = lengthAcc + Math.hypot(rx - prevX, midY - prevY);
+        nextItemLengths.push(distToMid);
+
+        if (isLast) {
+          pushSegment(rx, midY);
+        } else {
+          pushSegment(rx, bottomY);
+        }
+      }
+
+      const d = dParts.join(' ');
+      totalLength = lengthAcc;
+      itemLengths = nextItemLengths;
+
+      const svgW = Math.ceil(trackRect.width);
+      const svgH = Math.ceil(trackRect.height);
+      svgEl.setAttribute('width', String(svgW));
+      svgEl.setAttribute('height', String(svgH));
+      maskEl.setAttribute('x', '-16');
+      maskEl.setAttribute('y', '-16');
+      maskEl.setAttribute('width', String(svgW + 32));
+      maskEl.setAttribute('height', String(svgH + 32));
+
+      railPathEl.setAttribute('d', d);
+      maskPathEl.setAttribute('d', d);
+
+      if (supportsMotionPath && totalLength > 0) {
+        const cssPath = `path("${d}")`;
+        diamondEl.style.offsetPath = cssPath;
+        tailEl.style.offsetPath = cssPath;
+
+        if (activeIndex >= 0 && activeIndex < itemLengths.length) {
+          animateIndicatorTo(itemLengths[activeIndex], true);
+        }
+      }
+    };
+
+    const computeActiveHeadingId = (): string | null => {
+      if (entries.length === 0) return null;
+
+      const scrollY = window.scrollY;
+      if (scrollY <= 8) {
+        return entries[0].id;
+      }
+
+      const docHeight = document.documentElement.scrollHeight;
+      if (
+        docHeight > window.innerHeight + 24 &&
+        scrollY + window.innerHeight >= docHeight - 24
+      ) {
+        return entries[entries.length - 1].id;
+      }
+
+      let current = entries[0].id;
+      for (let i = 0; i < entries.length; i++) {
+        const rect = entries[i].heading.getBoundingClientRect();
+        if (rect.top <= ACTIVATION_OFFSET) {
+          current = entries[i].id;
+        } else {
+          break;
+        }
+      }
+      return current;
+    };
+
+    let scrollSpyRaf: number | null = null;
+    const scheduleScrollSpy = (): void => {
+      if (isScrollLocked) return;
+      if (scrollSpyRaf !== null) return;
+      scrollSpyRaf = requestAnimationFrame(() => {
+        scrollSpyRaf = null;
+        if (isScrollLocked) return;
+        const nextId = computeActiveHeadingId();
+        if (nextId) setActive(nextId);
+      });
+    };
+
+    const releaseScrollLock = (): void => {
+      isScrollLocked = false;
+      if (scrollLockTimer !== null) {
+        window.clearTimeout(scrollLockTimer);
+        scrollLockTimer = null;
+      }
+    };
+
+    const lockScrollSpy = (durationMs: number): void => {
+      releaseScrollLock();
+      isScrollLocked = true;
+      scrollLockTimer = window.setTimeout(() => {
+        releaseScrollLock();
+      }, durationMs);
+    };
+
+    const interruptLockOnUserInput = (): void => {
+      if (isScrollLocked) {
+        releaseScrollLock();
+        scheduleScrollSpy();
+      }
+    };
+
+    window.addEventListener('wheel', interruptLockOnUserInput, { passive: true });
+    window.addEventListener('touchstart', interruptLockOnUserInput, { passive: true });
+    window.addEventListener('keydown', (event) => {
+      if (
+        isScrollLocked &&
+        (event.key === 'ArrowDown' ||
+          event.key === 'ArrowUp' ||
+          event.key === 'PageDown' ||
+          event.key === 'PageUp' ||
+          event.key === 'Home' ||
+          event.key === 'End' ||
+          event.key === ' ')
+      ) {
+        interruptLockOnUserInput();
+      }
+    });
+    window.addEventListener('scrollend', () => {
+      if (isScrollLocked) {
+        releaseScrollLock();
+      }
+    });
+
+    links.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const id = link.getAttribute('data-toc-link');
+        if (!id) return;
+        const target = document.getElementById(id);
+        if (!target) return;
+
+        event.preventDefault();
+        setActive(id, prefersReducedMotion);
+        lockScrollSpy(prefersReducedMotion ? 100 : 950);
+
+        const scrollMargin = parseFloat(getComputedStyle(target).scrollMarginTop) || 82;
+        const targetTop = Math.max(
+          0,
+          window.scrollY + target.getBoundingClientRect().top - scrollMargin
+        );
+
+        window.scrollTo({
+          top: targetTop,
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+
+        const href = link.getAttribute('href') || `#${id}`;
+        try {
+          window.history.replaceState(null, '', href);
+        } catch {
+          // Ignore history errors in restricted contexts.
+        }
+      });
+    });
+
+    if ('IntersectionObserver' in window && entries.length > 0) {
+      const observer = new IntersectionObserver(
+        () => {
+          scheduleScrollSpy();
+        },
+        {
+          rootMargin: `-${ACTIVATION_OFFSET}px 0px -60% 0px`,
+          threshold: [0, 1],
+        }
+      );
+      entries.forEach((entry) => observer.observe(entry.heading));
+    }
+
+    window.addEventListener('scroll', scheduleScrollSpy, { passive: true });
+
+    let layoutRaf: number | null = null;
+    const scheduleMeasure = (): void => {
+      if (layoutRaf !== null) return;
+      layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = null;
+        measureAndBuildPath();
+      });
+    };
+
+    if ('ResizeObserver' in window) {
+      const resizeObserver = new ResizeObserver(scheduleMeasure);
+      resizeObserver.observe(trackEl);
+    }
+
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(scheduleMeasure).catch(() => {});
+    }
+
+    measureAndBuildPath();
+
+    const rawHash = window.location.hash.slice(1);
+    let initialId: string | null = null;
+    if (rawHash) {
+      try {
+        const decoded = decodeURIComponent(rawHash);
+        if (indexById.has(decoded)) initialId = decoded;
+      } catch {
+        if (indexById.has(rawHash)) initialId = rawHash;
+      }
+    }
+    if (!initialId) {
+      initialId = computeActiveHeadingId() ?? (entries[0]?.id || null);
+    }
+    if (initialId) {
+      setActive(initialId, true);
+    }
+  }
+
+  function initAllPageTocs(): void {
+    document.querySelectorAll<HTMLElement>('[data-page-toc]').forEach((nav) => initPageToc(nav));
+  }
+
+  initAllPageTocs();
+  document.addEventListener('astro:page-load', initAllPageTocs);
+</script>
