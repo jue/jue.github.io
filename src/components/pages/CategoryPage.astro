@@ -1,11 +1,12 @@
 ---
 import { SITE } from '../../config';
 import HomeLayout from '../../layouts/HomeLayout.astro';
+import PostDateThumb from '../PostDateThumb.astro';
 import { localizePath, UI, type SiteLang } from '../../lib/i18n';
 import '../../styles/blog.css';
 import {
   formatDate,
-  formatShortDate,
+  resolveDatePlateVariants,
   type BlogPost,
   type CategoryInfo,
 } from '../../lib/posts';
@@ -25,6 +26,7 @@ interface Props {
 
 const { category, categories, totalCount, posts, lang = 'en' } = Astro.props;
 const copy = UI[lang];
+const dateVariants = resolveDatePlateVariants(posts);
 
 const basePath = `/category/${category.slug}/`;
 const homeHref = localizePath('/', lang);
@@ -95,9 +97,10 @@ const jsonLd = [
                   decoding="async"
                 />
               ) : (
-                <div class="blog-thumb-fallback">
-                  <span>{formatShortDate(post.data.date)}</span>
-                </div>
+                <PostDateThumb
+                  date={post.data.date}
+                  variant={dateVariants.get(post.data.slug)}
+                />
               )}
             </a>
 

@@ -186,22 +186,6 @@
   transform: scale(1.03);
 }
 
-.blog-thumb-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--home-text-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--home-ink-muted);
-  transition: color 220ms var(--home-ease);
-}
-
-.blog-row:hover .blog-thumb-fallback {
-  color: var(--home-ink);
-}
-
 .blog-row-content {
   min-width: 0;
 }

@@ -189,3 +189,76 @@ export function formatShortDate(date: Date | string): string {
   const day = String(d.getDate()).padStart(2, '0');
   return `${m}-${day}`;
 }
+
+export type DatePlateVariant = 'editorial' | 'fraction' | 'ledger' | 'folio';
+
+const DATE_PLATE_VARIANTS: readonly DatePlateVariant[] = [
+  'editorial',
+  'fraction',
+  'ledger',
+  'folio',
+] as const;
+
+const MONTH_ABBR = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+] as const;
+
+export interface DatePlateParts {
+  yearShort: string;
+  monthNum: string;
+  monthAbbr: string;
+  day: string;
+}
+
+export function getDatePlateParts(date: Date | string): DatePlateParts {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  const monthIdx = d.getMonth();
+  return {
+    yearShort: `'${String(d.getFullYear()).slice(-2)}`,
+    monthNum: String(monthIdx + 1).padStart(2, '0'),
+    monthAbbr: MONTH_ABBR[monthIdx] ?? 'JAN',
+    day: String(d.getDate()).padStart(2, '0'),
+  };
+}
+
+function hashSlug(slug: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < slug.length; i += 1) {
+    h ^= slug.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Deterministically assigns an editorial date-plate variant to each coverless post
+ * while avoiding repeating the exact same variant on adjacent coverless rows.
+ */
+export function resolveDatePlateVariants(posts: BlogPost[]): Map<string, DatePlateVariant> {
+  const map = new Map<string, DatePlateVariant>();
+  let prevVariant: DatePlateVariant | null = null;
+
+  for (const post of posts) {
+    if (post.data.cover) continue;
+    let idx = hashSlug(post.data.slug) % DATE_PLATE_VARIANTS.length;
+    if (DATE_PLATE_VARIANTS[idx] === prevVariant) {
+      idx = (idx + 1) % DATE_PLATE_VARIANTS.length;
+    }
+    const chosen = DATE_PLATE_VARIANTS[idx];
+    map.set(post.data.slug, chosen);
+    prevVariant = chosen;
+  }
+
+  return map;
+}

@@ -9,8 +9,9 @@ import {
   HOME_PROJECTS,
 } from '../../data/home';
 import HomeLayout from '../../layouts/HomeLayout.astro';
+import PostDateThumb from '../PostDateThumb.astro';
 import { localizePath, UI, type SiteLang } from '../../lib/i18n';
-import { formatDate, formatShortDate, getAllPosts } from '../../lib/posts';
+import { formatDate, getAllPosts, resolveDatePlateVariants } from '../../lib/posts';
 import {
   buildBreadcrumbJsonLd,
   buildProfilePageJsonLd,
@@ -26,6 +27,7 @@ const copy = UI[lang];
 
 const allPosts = await getAllPosts();
 const recentPosts = allPosts.slice(0, 5);
+const dateVariants = resolveDatePlateVariants(recentPosts);
 
 const homeHref = localizePath('/', lang);
 const blogHref = localizePath('/blog/', lang);
@@ -342,9 +344,10 @@ const jsonLd = [
                   decoding="async"
                 />
               ) : (
-                <div class="writing-thumb-fallback" aria-hidden="true">
-                  <span>{formatShortDate(post.data.date)}</span>
-                </div>
+                <PostDateThumb
+                  date={post.data.date}
+                  variant={dateVariants.get(post.data.slug)}
+                />
               )}
             </div>
 

@@ -3,10 +3,11 @@ import { SITE } from '../config';
 import HomeLayout from '../layouts/HomeLayout.astro';
 import { localizePath, UI, type SiteLang } from '../lib/i18n';
 import Pagination from './Pagination.astro';
+import PostDateThumb from './PostDateThumb.astro';
 import '../styles/blog.css';
 import {
   formatDate,
-  formatShortDate,
+  resolveDatePlateVariants,
   type BlogPost,
   type CategoryInfo,
 } from '../lib/posts';
@@ -35,6 +36,7 @@ const {
 } = Astro.props;
 
 const copy = UI[lang];
+const dateVariants = resolveDatePlateVariants(posts);
 const isFirstPage = currentPage === 1;
 const basePath = isFirstPage ? '/blog/' : `/blog/page/${currentPage}/`;
 const pagePath = localizePath(basePath, lang);
@@ -142,9 +144,10 @@ const jsonLd = [
                   decoding="async"
                 />
               ) : (
-                <div class="blog-thumb-fallback">
-                  <span>{formatShortDate(post.data.date)}</span>
-                </div>
+                <PostDateThumb
+                  date={post.data.date}
+                  variant={dateVariants.get(post.data.slug)}
+                />
               )}
             </a>
 
