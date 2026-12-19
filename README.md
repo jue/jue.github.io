@@ -11,7 +11,7 @@
 
 ### 2026
 
-- `2026-12-19` [2026 年底还能白拿的免费 VPS：7 家逐条核实，哪些是真永久、哪些是赠金、哪些已经抢完了](https://www.nipao.com/posts/free-vps-you-still-get-free-end/) · Share ([Issue #13](https://github.com/jue/jue.github.io/issues/13))
+- `2026-12-19` [免费 VPS，真永久的只有一家](https://www.nipao.com/posts/free-vps-you-still-get-free-end/) · Share ([Issue #13](https://github.com/jue/jue.github.io/issues/13))
 
 ### 2025
 
