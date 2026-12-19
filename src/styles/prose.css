@@ -234,17 +234,15 @@ html[data-article-page='true'] {
 
   .article-toc-rail {
     display: block;
-    position: absolute;
-    top: 40px;
-    bottom: 0;
+    position: fixed;
+    top: calc(var(--home-header-h) + 36px);
     right: var(--article-toc-right);
+    z-index: 20;
     width: var(--article-toc-width);
   }
 }
 
 .article-toc {
-  position: sticky;
-  top: calc(var(--home-header-h) + 36px);
   max-height: calc(100dvh - var(--home-header-h) - 72px);
   overflow-y: auto;
   scrollbar-width: none;
