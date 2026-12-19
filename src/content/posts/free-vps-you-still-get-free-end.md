@@ -3,18 +3,20 @@ issueNumber: 13
 slug: "free-vps-you-still-get-free-end"
 title: "免费 VPS，真永久的只有一家"
 date: "2026-12-19T03:42:27Z"
-updated: "2026-12-19T03:51:46Z"
+updated: "2026-12-19T08:42:57Z"
 category: "Share"
 categorySlug: "share"
 tags: []
 excerpt: "免费 VPS 的清单网上到处都是，但免费档变得比翻书还快——甲骨文今年就悄悄把配置砍了一半，多数教程还写着旧数字。我把目前值得看的 7 家逐条对照官方页面核了一遍，要绑卡的、免绑卡的都有，重点看清单里通常不写的小字：流量上限、到期会不会自动扣钱、现在到底还有没有货。 先说结论：真…"
-cover: ""
+cover: "/images/synced/c8a8ada9da0de9f4.webp"
 readingMinutes: 8
 commentsCount: 0
 issueUrl: "https://github.com/jue/jue.github.io/issues/13"
 author: "jue"
 authorAvatar: "/images/synced/d7adeb3234eb9cdc.webp"
 ---
+
+<img width="2250" height="900" alt="免费 VPS，真永久的只有一家" src="/images/synced/c8a8ada9da0de9f4.webp" />
 
 免费 VPS 的清单网上到处都是，但免费档变得比翻书还快——甲骨文今年就悄悄把配置砍了一半，多数教程还写着旧数字。我把目前值得看的 7 家逐条对照官方页面核了一遍，要绑卡的、免绑卡的都有，重点看清单里通常不写的小字：流量上限、到期会不会自动扣钱、现在到底还有没有货。
 
