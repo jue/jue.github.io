@@ -1,0 +1,106 @@
+{
+  "maxLinksPerPost": 5,
+  "links": [
+    {
+      "sourceSlug": "cdn-https-access-for-home-services",
+      "anchor": "上一篇教程",
+      "targetSlug": "1panel-home-network-https-services",
+      "allowIntro": true,
+      "reason": "进阶篇首段明确提及上一篇 1Panel 家庭网络 HTTPS 发布教程，补齐上下文互链"
+    },
+    {
+      "sourceSlug": "1panel-home-network-https-services",
+      "anchor": "非标准端口",
+      "targetSlug": "cdn-https-access-for-home-services",
+      "title": "进阶篇-巧用CDN：为家庭服务套上“马甲”，实现完美HTTPS访问",
+      "reason": "引导读者查看进阶篇：通过 CDN 回源隐藏家庭服务非标准端口"
+    }
+  ],
+  "globalRules": [
+    {
+      "anchor": "1Panel",
+      "targetSlug": "1panel-home-network-https-services",
+      "priority": 10
+    },
+    {
+      "anchor": "腾讯云 EdgeOne",
+      "targetSlug": "cdn-https-access-for-home-services",
+      "priority": 10
+    },
+    {
+      "anchor": "CDN 回源",
+      "targetSlug": "cdn-https-access-for-home-services",
+      "priority": 9
+    },
+    {
+      "anchor": "Proxmox VE",
+      "targetSlug": "proxmox-ve-guest-os-auto-reboot",
+      "priority": 10
+    },
+    {
+      "anchor": "QEMU Guest Agent",
+      "targetSlug": "proxmox-ve-guest-os-auto-reboot",
+      "priority": 9
+    },
+    {
+      "anchor": "免费 VPS",
+      "targetSlug": "free-vps-you-still-get-free-end",
+      "priority": 10
+    },
+    {
+      "anchor": "Oracle Always Free",
+      "targetSlug": "free-vps-you-still-get-free-end",
+      "priority": 9
+    },
+    {
+      "anchor": "Nuxt Content",
+      "targetSlug": "nuxt-content-query-navigation-search",
+      "priority": 10
+    },
+    {
+      "anchor": "Vue(Official)",
+      "targetSlug": "vue-official-vscode-extension-free",
+      "priority": 10
+    },
+    {
+      "anchor": "Volar",
+      "targetSlug": "vue-official-vscode-extension-free",
+      "priority": 8
+    },
+    {
+      "anchor": "min-h-0",
+      "targetSlug": "tailwindcss-min-h-0-layout-guide",
+      "priority": 10
+    },
+    {
+      "anchor": "Supabase",
+      "targetSlug": "reset-supabase-tables-functions-triggers",
+      "priority": 10
+    },
+    {
+      "anchor": "Autodesk Viewer3D",
+      "targetSlug": "autodesk-viewer3d-documentation-guide",
+      "priority": 10
+    },
+    {
+      "anchor": "Kilo Code",
+      "targetSlug": "mac-kilo-code-gemini-cli-403-fix",
+      "priority": 10
+    },
+    {
+      "anchor": "Gemini CLI",
+      "targetSlug": "mac-kilo-code-gemini-cli-403-fix",
+      "priority": 9
+    },
+    {
+      "anchor": "ChatGPT Plus",
+      "targetSlug": "chatgpt-plus-codex-free-trial-guide",
+      "priority": 10
+    },
+    {
+      "anchor": "sourcemap",
+      "targetSlug": "app-store-source-code-leak",
+      "priority": 8
+    }
+  ]
+}

@@ -487,9 +487,12 @@ function extractCover(markdown) {
 
 function extractExcerpt(markdown, maxLen = 140) {
   if (!markdown) return '';
-  const plain = markdown
+  const cleanedCursor = markdown
+    .replace(/^_?Exported on .*?from Cursor.*?_?$/gim, '')
+    .replace(/\*\*User\*\*[\s\S]*?\*\*Cursor\*\*/gi, '')
+    .replace(/^(?:我来帮[您你]|我会帮[您你]|根据收集到的信息，我将为[您你]).*$/gm, '');
+  const plain = cleanedCursor
     .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/^_?Exported on .*?from Cursor.*?_?$/gim, ' ')
     .replace(/^\*\*(?:User|Cursor)\*\*\s*$/gim, ' ')
     .replace(/@https?:\/\/\S+/gi, ' ')
     .replace(/`([^`]+)`/g, '$1')

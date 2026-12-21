@@ -7,7 +7,7 @@ updated: "2025-09-02T10:37:12Z"
 category: "Tech Talk"
 categorySlug: "tech-talk"
 tags: []
-excerpt: "仔细阅读这个文档，这里的参数，属性 方法具体如何使用。 我来帮您理解Autodesk Viewer3D文档中的参数、属性和方法的使用方法。 我会帮你详细解析Autodesk Viewer3D API的关键参数、属性和方法的使用方法。 根据收集到的信息，我将为您详细解析…"
+excerpt: "Viewer3D的初始化主要分为两步，完整解析 Autodesk Viewer3D API 的初始化配置、在线/离线 SVF 模型加载、事件监听、构件属性与变色、相机视图、模型树查询、自定义扩展开发及 Vue 集成注意事项。"
 cover: ""
 readingMinutes: 2
 commentsCount: 0

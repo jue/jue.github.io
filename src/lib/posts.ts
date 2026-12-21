@@ -20,43 +20,79 @@ export interface CategoryInfo {
   count: number;
 }
 
-const TECH_KEYWORD_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
-  { label: '1Panel', pattern: /\b1panel\b/i },
-  { label: 'OpenResty', pattern: /\bopenresty\b/i },
-  { label: 'Nginx', pattern: /\bnginx\b/i },
-  { label: 'HTTPS', pattern: /\bhttps\b/i },
-  { label: 'SSL 证书', pattern: /\b(?:ssl|tls|let'?s\s*encrypt)\b/i },
-  { label: 'DDNS', pattern: /\bddns\b|动态\s*dns/i },
-  { label: 'CDN', pattern: /\bcdn\b/i },
-  { label: 'Cloudflare', pattern: /\bcloudflare\b/i },
-  { label: '反向代理', pattern: /反向代理|reverse\s*proxy/i },
-  { label: '家庭服务器', pattern: /家庭网络|家庭服务|家庭宽带|homelab|nas\b/i },
-  { label: '端口转发', pattern: /端口封锁|端口转发|端口映射/i },
-  { label: 'Proxmox VE', pattern: /\bproxmox(?:\s*ve)?\b|\bpve\b/i },
-  { label: 'QEMU Guest Agent', pattern: /\bqemu\b|guest\s*agent/i },
-  { label: '虚拟化运维', pattern: /虚拟机|guest\s*os|自动重启/i },
-  { label: 'Supabase', pattern: /\bsupabase\b/i },
-  { label: 'PostgreSQL', pattern: /\bpostgres(?:ql)?\b|\bplpgsql\b/i },
-  { label: '数据库运维', pattern: /触发器|数据库重置|数据表/i },
-  { label: 'Nuxt Content', pattern: /@?nuxt\/content|\bnuxt\s+content\b|\bquerycontent\b/i },
-  { label: 'Nuxt', pattern: /\bnuxt\b/i },
-  { label: 'Vue', pattern: /\bvue(?:\.?js)?\b|\bvolar\b/i },
+type TopicCluster = 'infra' | 'frontend' | 'ai' | 'database' | '3d';
+
+const TECH_KEYWORD_PATTERNS: readonly {
+  label: string;
+  pattern: RegExp;
+  cluster?: TopicCluster;
+}[] = [
+  { label: '1Panel', pattern: /\b1panel\b/i, cluster: 'infra' },
+  { label: 'OpenResty', pattern: /\bopenresty\b/i, cluster: 'infra' },
+  { label: 'Nginx', pattern: /\bnginx\b/i, cluster: 'infra' },
+  { label: 'HTTPS', pattern: /\bhttps\b/i, cluster: 'infra' },
+  { label: 'SSL 证书', pattern: /\b(?:ssl|tls|let'?s\s*encrypt)\b/i, cluster: 'infra' },
+  { label: 'DDNS', pattern: /\bddns\b|动态\s*dns/i, cluster: 'infra' },
+  { label: 'CDN', pattern: /\bcdn\b/i, cluster: 'infra' },
+  { label: '腾讯云 EdgeOne', pattern: /\bedgeone\b/i, cluster: 'infra' },
+  { label: 'Cloudflare', pattern: /\bcloudflare\b/i, cluster: 'infra' },
+  { label: '反向代理', pattern: /反向代理|reverse\s*proxy/i, cluster: 'infra' },
+  { label: '家庭服务器', pattern: /家庭网络|家庭服务|家庭宽带|家庭服务器|homelab|\bnas\b/i, cluster: 'infra' },
+  { label: '端口转发', pattern: /端口封锁|端口转发|端口映射/i, cluster: 'infra' },
+  { label: '免费 VPS', pattern: /免费\s*vps|always\s*free/i, cluster: 'infra' },
+  { label: 'VPS', pattern: /\bvps\b/i, cluster: 'infra' },
+  { label: 'Oracle Cloud', pattern: /\boracle\b|甲骨文/i, cluster: 'infra' },
+  { label: '云服务器', pattern: /云服务器|谷歌云|\baws\b|\bazure\b|\bec2\b/i, cluster: 'infra' },
+  { label: 'Proxmox VE', pattern: /\bproxmox(?:\s*ve)?\b|\bpve\b/i, cluster: 'infra' },
+  { label: 'QEMU Guest Agent', pattern: /\bqemu\b|guest\s*agent/i, cluster: 'infra' },
+  { label: '虚拟化运维', pattern: /虚拟机|guest\s*os|自动重启/i, cluster: 'infra' },
+  { label: 'Supabase', pattern: /\bsupabase\b/i, cluster: 'database' },
+  { label: 'PostgreSQL', pattern: /\bpostgres(?:ql)?\b|\bplpgsql\b/i, cluster: 'database' },
+  { label: '数据库运维', pattern: /触发器|数据库重置|数据表/i, cluster: 'database' },
+  { label: 'Nuxt Content', pattern: /@?nuxt\/content|\bnuxt\s+content\b|\bquerycontent\b/i, cluster: 'frontend' },
+  { label: 'Nuxt', pattern: /\bnuxt\b/i, cluster: 'frontend' },
+  { label: 'Vue', pattern: /\bvue(?:\.?js)?\b|\bvolar\b/i, cluster: 'frontend' },
+  { label: 'Svelte', pattern: /\bsvelte\b/i, cluster: 'frontend' },
   { label: 'VS Code', pattern: /\bvs\s*code\b|visual\s+studio\s+code/i },
-  { label: 'TailwindCSS', pattern: /\btailwind(?:\s*css)?\b|\bmin-h-0\b/i },
-  { label: 'Flexbox 布局', pattern: /\bflex(?:box)?\b|响应式布局/i },
-  { label: 'ChatGPT Plus', pattern: /\bchatgpt\s*plus\b|\bchatgpt\b/i },
-  { label: 'OpenAI Codex', pattern: /\bcodex\b|\bopenai\b/i },
-  { label: 'Gemini CLI', pattern: /\bgemini\s*cli\b|\bgemini\b/i },
-  { label: 'Kilo Code', pattern: /\bkilo\s*code\b/i },
-  { label: 'AI 编程', pattern: /ai\s*(?:编程|伙伴|助手|工具)|编码智能体/i },
+  { label: 'TailwindCSS', pattern: /\btailwind(?:\s*css)?\b|\bmin-h-0\b/i, cluster: 'frontend' },
+  { label: 'Flexbox 布局', pattern: /\bflex(?:box)?\b|响应式布局/i, cluster: 'frontend' },
+  { label: 'ChatGPT Plus', pattern: /\bchatgpt\s*plus\b|\bchatgpt\b/i, cluster: 'ai' },
+  { label: 'OpenAI Codex', pattern: /\bcodex\b|\bopenai\b/i, cluster: 'ai' },
+  { label: 'Gemini CLI', pattern: /\bgemini\s*cli\b|\bgemini\b/i, cluster: 'ai' },
+  { label: 'Kilo Code', pattern: /\bkilo\s*code\b/i, cluster: 'ai' },
+  { label: 'AI 编程', pattern: /ai\s*(?:编程|伙伴|助手|工具)|编码智能体/i, cluster: 'ai' },
   { label: 'macOS', pattern: /\bmac(?:os)?\b/i },
-  { label: 'App Store', pattern: /\bapp\s*store\b/i },
-  { label: 'Source Map', pattern: /\bsource\s*map\b/i },
-  { label: '前端工程化', pattern: /前端源代码|源码泄漏|前端工程/i },
-  { label: 'Autodesk Viewer3D', pattern: /\bautodesk\b|\bviewer3d\b|\bforge\b/i },
-  { label: 'BIM 与三维可视化', pattern: /\bbim\b|三维模型|\b3d\b|\bwebgl\b/i },
-  { label: 'Docker', pattern: /\bdocker(?:-compose)?\b/i },
+  { label: 'App Store', pattern: /\bapp\s*store\b/i, cluster: 'frontend' },
+  { label: 'Source Map', pattern: /\bsource\s*map\b/i, cluster: 'frontend' },
+  { label: '前端工程化', pattern: /前端源代码|源码泄漏|前端工程/i, cluster: 'frontend' },
+  { label: 'Autodesk Viewer3D', pattern: /\bautodesk\b|\bviewer3d\b|\bforge\b/i, cluster: '3d' },
+  { label: 'BIM 与三维可视化', pattern: /\bbim\b|三维模型|\b3d\b|\bwebgl\b/i, cluster: '3d' },
+  { label: 'Docker', pattern: /\bdocker(?:-compose)?\b/i, cluster: 'infra' },
 ];
+
+function buildKeywordCorpus(post: BlogPost): string {
+  const bodyWithoutCodeAndUrls = (post.body || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
+    .replace(/<img\b[^>]*>/gi, ' ')
+    .replace(/https?:\/\/[^\s)"'<>]+/gi, ' ');
+  const headingsText = Array.from(bodyWithoutCodeAndUrls.matchAll(/^#{1,6}\s+(.+)$/gm))
+    .map((m) => m[1])
+    .join(' ');
+  const bodySample = bodyWithoutCodeAndUrls.slice(0, 1800);
+  return `${post.data.title} ${post.data.excerpt} ${headingsText} ${bodySample}`;
+}
+
+function extractPostClusters(post: BlogPost): Set<TopicCluster> {
+  const clusters = new Set<TopicCluster>();
+  const corpus = buildKeywordCorpus(post);
+  for (const { pattern, cluster } of TECH_KEYWORD_PATTERNS) {
+    if (cluster && pattern.test(corpus)) {
+      clusters.add(cluster);
+    }
+  }
+  return clusters;
+}
 
 export function extractPostKeywords(post: BlogPost, maxKeywords = 8): string[] {
   const seen = new Set<string>();
@@ -75,10 +111,7 @@ export function extractPostKeywords(post: BlogPost, maxKeywords = 8): string[] {
     pushUnique(tag);
   }
 
-  const headingsText = Array.from((post.body || '').matchAll(/^#{1,6}\s+(.+)$/gm))
-    .map((m) => m[1])
-    .join(' ');
-  const corpus = `${post.data.title} ${post.data.excerpt} ${headingsText}`;
+  const corpus = buildKeywordCorpus(post);
 
   for (const { label, pattern } of TECH_KEYWORD_PATTERNS) {
     if (result.length >= maxKeywords) break;
@@ -144,13 +177,14 @@ export function getRelatedPosts(
       .map((k) => k.toLowerCase())
       .filter((k) => k !== current.data.category.toLowerCase())
   );
+  const currentClusters = extractPostClusters(current);
   const currentTokens = extractTitleTokens(current.data.title);
 
   return allPosts
     .filter((p) => p.data.slug !== current.data.slug)
     .map((p) => {
       let score = 0;
-      if (p.data.categorySlug === current.data.categorySlug) score += 2;
+      if (p.data.categorySlug === current.data.categorySlug) score += 1.5;
       for (const tag of p.data.tags) {
         if (currentTags.has(tag.toLowerCase())) score += 4;
       }
@@ -160,6 +194,11 @@ export function getRelatedPosts(
       for (const kw of candidateKeywords) {
         if (currentKeywords.has(kw)) score += 3;
       }
+      let clusterOverlap = 0;
+      for (const cluster of extractPostClusters(p)) {
+        if (currentClusters.has(cluster)) clusterOverlap += 2.5;
+      }
+      score += Math.min(5, clusterOverlap);
       let tokenOverlap = 0;
       for (const tok of extractTitleTokens(p.data.title)) {
         if (currentTokens.has(tok)) tokenOverlap += 0.5;

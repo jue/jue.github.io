@@ -4,10 +4,12 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import sharp from 'sharp';
+import { createRehypeInternalLinks } from './src/lib/rehype-internal-links.mjs';
 
 const SITE_URL = 'https://www.nipao.com';
 const PUBLIC_DIR = path.resolve(import.meta.dirname, 'public');
 const POSTS_DIR = path.resolve(import.meta.dirname, 'src/content/posts');
+const INTERNAL_LINKS_CONFIG = path.resolve(import.meta.dirname, 'src/data/internal-links.json');
 
 async function loadPublicImageDimensions() {
   const dims = new Map();
@@ -212,6 +214,11 @@ function escapeHtmlAttr(str) {
 
 const publicImageDimensions = await loadPublicImageDimensions();
 const { byPath: postLastmodByPath, latestDate } = loadPostLastmodMap();
+const rehypeInternalLinks = createRehypeInternalLinks({
+  postsDir: POSTS_DIR,
+  configPath: INTERNAL_LINKS_CONFIG,
+  siteUrl: SITE_URL,
+});
 
 function rehypeSeoNormalize() {
   return (tree, file) => {
@@ -348,7 +355,7 @@ export default defineConfig({
   ],
   markdown: {
     remarkPlugins: [remarkSeoHeadings],
-    rehypePlugins: [rehypeSeoNormalize],
+    rehypePlugins: [rehypeInternalLinks, rehypeSeoNormalize],
     shikiConfig: {
       themes: {
         light: 'github-light',
