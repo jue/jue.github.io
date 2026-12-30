@@ -1,5 +1,6 @@
 ---
 import '../styles/www.css';
+import Analytics from '../components/Analytics.astro';
 import { SITE } from '../config';
 import { HOME_IDENTITY } from '../data/home';
 import { copy, type Locale } from '../data/www/i18n';
@@ -171,6 +172,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
     {jsonLdList.map((schema) => (
       <script type="application/ld+json" set:html={serializeJsonLd(schema)} />
     ))}
+    <Analytics />
   </head>
   <body class="min-w-[320px] overflow-x-clip bg-paper font-sans text-ink antialiased selection:bg-orange/15 selection:text-orange">
     <a href="#main" class="sr-only z-50 rounded-md bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{t.skip}</a>

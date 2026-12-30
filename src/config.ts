@@ -42,6 +42,9 @@ export const SITE = {
     baidu: 'codeva-PlKfF3MGrc',
     google: '',
   },
+  analytics: {
+    clarityId: '10132bdlghx',
+  },
   externalLinks: [
     { label: '教育邮箱', href: 'https://edumail.nipao.com' },
   ],

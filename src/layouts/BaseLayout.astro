@@ -1,5 +1,6 @@
 ---
 import { SITE } from '../config';
+import Analytics from '../components/Analytics.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -78,6 +79,7 @@ const isArchive = pathname.startsWith('/archive');
         document.documentElement.dataset.theme = theme;
       })();
     </script>
+    <Analytics />
   </head>
   <body>
     {showProgress && <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>}

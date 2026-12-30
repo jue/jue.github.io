@@ -1,5 +1,6 @@
 ---
 import { SITE } from '../config';
+import Analytics from '../components/Analytics.astro';
 import NipaoWordmark from '../components/NipaoWordmark.astro';
 import { HOME_CONNECT, HOME_IDENTITY } from '../data/home';
 import {
@@ -266,6 +267,7 @@ const serializeJsonLd = (schema: Record<string, unknown>) =>
       })();
     </script>
 
+    <Analytics />
     <slot name="head" />
   </head>
   <body>
